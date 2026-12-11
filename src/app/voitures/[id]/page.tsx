@@ -1,0 +1,134 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import BookingForm from "@/components/BookingForm";
+import CarImage from "@/components/CarImage";
+import { Alert } from "@/components/ui";
+import { getCurrentUser } from "@/lib/auth";
+import { getBusyPeriods, getCar, getCarPhotos } from "@/lib/cars";
+import { getCommissionRate } from "@/lib/db";
+import { dateFr, euros, isIsoDate, todayIso } from "@/lib/format";
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+export async function generateMetadata({ params }: PageProps<"/voitures/[id]">) {
+  const car = getCar(Number((await params).id));
+  return { title: car ? `${car.brand} ${car.model} à ${car.city}` : "Voiture introuvable" };
+}
+
+export default async function CarPage({ params, searchParams }: PageProps<"/voitures/[id]">) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const user = await getCurrentUser();
+  const car = getCar(Number(id));
+  // Une annonce non validée n'est visible que par son propriétaire et l'admin.
+  const canSee = car && ((car.status === "approved" && !car.owner_suspended) || user?.id === car.owner_id || user?.role === "admin");
+  if (!car || !canSee) notFound();
+
+  const photos = getCarPhotos(car.id);
+  const busy = getBusyPeriods(car.id, todayIso());
+  const debut = one(sp.debut);
+  const fin = one(sp.fin);
+  const isOwner = user?.id === car.owner_id;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <Link href="/recherche" className="text-sm text-slate-500 hover:text-slate-800">← Retour aux résultats</Link>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-4 md:grid-rows-2">
+        <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100 md:col-span-3 md:row-span-2 md:aspect-auto md:h-[420px]">
+          <CarImage photo={photos[0]?.filename} category={car.category} alt={`${car.brand} ${car.model}`} />
+        </div>
+        {photos.slice(1, 3).map((p) => (
+          <div key={p.id} className="hidden overflow-hidden rounded-2xl md:block">
+            <CarImage photo={p.filename} category={car.category} alt="" />
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
+        <div>
+          <h1 className="text-3xl font-bold">{car.brand} {car.model} <span className="font-normal text-slate-400">{car.year}</span></h1>
+          <p className="mt-1 text-slate-500">{car.city} · {car.category}</p>
+
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ["Places", String(car.seats)],
+              ["Boîte", car.transmission],
+              ["Carburant", car.fuel],
+              ["Année", String(car.year)],
+            ].map(([k, v]) => (
+              <div key={k} className="card p-3">
+                <div className="text-xs text-slate-500">{k}</div>
+                <div className="font-semibold">{v}</div>
+              </div>
+            ))}
+          </div>
+
+          {car.description && (
+            <section className="mt-8">
+              <h2 className="text-lg font-semibold">Description</h2>
+              <p className="mt-2 whitespace-pre-line text-slate-700">{car.description}</p>
+            </section>
+          )}
+
+          <section className="mt-8 flex items-center gap-4">
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-brand-100 text-lg font-bold text-brand-700">
+              {car.owner_name.charAt(0)}
+            </div>
+            <div>
+              <div className="font-semibold">Proposée par {car.owner_name}</div>
+              <div className="text-sm text-slate-500">Membre depuis {dateFr(car.owner_since.slice(0, 10))}</div>
+            </div>
+          </section>
+
+          {photos.length > 3 && (
+            <section className="mt-8">
+              <h2 className="mb-3 text-lg font-semibold">Toutes les photos</h2>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {photos.map((p) => (
+                  <div key={p.id} className="aspect-[4/3] overflow-hidden rounded-xl">
+                    <CarImage photo={p.filename} category={car.category} alt="" />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <div className="card p-6">
+            <p className="mb-4 text-2xl font-bold">
+              {euros(car.price_per_day)} <span className="text-base font-normal text-slate-500">/ jour</span>
+            </p>
+            <Alert message={sp.erreur} />
+            {isOwner ? (
+              <div className="space-y-3 text-sm text-slate-600">
+                <p>C&apos;est votre voiture.</p>
+                <Link href={`/proprietaire/voitures/${car.id}`} className="btn-secondary w-full">Modifier l&apos;annonce</Link>
+              </div>
+            ) : (
+              <BookingForm
+                carId={car.id}
+                pricePerDay={car.price_per_day}
+                commissionRate={getCommissionRate()}
+                defaultStart={isIsoDate(debut) ? debut : ""}
+                defaultEnd={isIsoDate(fin) ? fin : ""}
+                isLoggedIn={!!user}
+              />
+            )}
+            {busy.length > 0 && (
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <h3 className="text-sm font-semibold">Déjà indisponible</h3>
+                <ul className="mt-2 space-y-1 text-sm text-slate-500">
+                  {busy.map((b, i) => (
+                    <li key={i}>du {dateFr(b.start_date)} au {dateFr(b.end_date)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,83 @@
+import Link from "next/link";
+import { cancelBooking } from "@/app/actions/bookings";
+import CarImage from "@/components/CarImage";
+import { Alert, PageTitle, StatusBadge } from "@/components/ui";
+import { requireUser } from "@/lib/auth";
+import { all } from "@/lib/db";
+import { dateFr, euros, todayIso } from "@/lib/format";
+
+export const metadata = { title: "Mes réservations" };
+
+type Row = {
+  id: number; car_id: number; start_date: string; end_date: string; days: number;
+  total: number; status: string; brand: string; model: string; city: string;
+  category: string; owner_name: string; photo: string | null;
+};
+
+export default async function AccountPage({ searchParams }: PageProps<"/compte">) {
+  const user = await requireUser("/compte");
+  const sp = await searchParams;
+  const rows = all<Row>(
+    `SELECT b.id, b.car_id, b.start_date, b.end_date, b.days, b.total, b.status,
+            c.brand, c.model, c.city, c.category, u.name AS owner_name,
+            (SELECT filename FROM car_photos p WHERE p.car_id = c.id ORDER BY p.id LIMIT 1) AS photo
+     FROM bookings b JOIN cars c ON c.id = b.car_id JOIN users u ON u.id = c.owner_id
+     WHERE b.renter_id = ? ORDER BY b.start_date DESC`,
+    user.id,
+  );
+  const today = todayIso();
+  const upcoming = rows.filter((r) => r.end_date >= today && ["pending", "accepted"].includes(r.status));
+  const past = rows.filter((r) => !upcoming.includes(r));
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-10">
+      <PageTitle title={`Bonjour ${user.name}`} subtitle="Retrouvez ici toutes vos réservations." />
+      <Alert message={sp.ok} tone="success" />
+      <Alert message={sp.erreur} />
+
+      <h2 className="mb-3 text-lg font-semibold">À venir</h2>
+      {upcoming.length === 0 ? (
+        <div className="card p-8 text-center text-slate-500">
+          Aucune réservation à venir. <Link href="/recherche" className="font-semibold text-brand-600">Trouver une voiture →</Link>
+        </div>
+      ) : (
+        <div className="space-y-3">{upcoming.map((r) => <BookingRow key={r.id} r={r} canCancel={r.start_date > today} />)}</div>
+      )}
+
+      {past.length > 0 && (
+        <>
+          <h2 className="mt-10 mb-3 text-lg font-semibold">Historique</h2>
+          <div className="space-y-3">{past.map((r) => <BookingRow key={r.id} r={r} canCancel={false} />)}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BookingRow({ r, canCancel }: { r: Row; canCancel: boolean }) {
+  return (
+    <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+      <Link href={`/voitures/${r.car_id}`} className="h-20 w-32 shrink-0 overflow-hidden rounded-lg">
+        <CarImage photo={r.photo} category={r.category} alt="" />
+      </Link>
+      <div className="flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">{r.brand} {r.model}</span>
+          <StatusBadge status={r.status} kind="booking" />
+        </div>
+        <p className="text-sm text-slate-500">
+          {r.city} · du {dateFr(r.start_date)} au {dateFr(r.end_date)} ({r.days} j) · chez {r.owner_name}
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="font-bold">{euros(r.total)}</span>
+        {canCancel && (
+          <form action={cancelBooking}>
+            <input type="hidden" name="bookingId" value={r.id} />
+            <button className="btn-danger">Annuler</button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
