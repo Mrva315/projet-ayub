@@ -135,6 +135,14 @@ Sécurités en production : aucun compte de démo n'est créé (l'admin vient de
 sécurisés, connexion bloquée après 10 essais ratés (15 min), limites sur l'inscription et le mot de passe oublié.
 Page de santé pour l'hébergeur : `/api/health`.
 
+### État actuel (11 déc. 2026)
+
+- En ligne sur **https://projet-ayub-production.up.railway.app** (Railway, région Europe, essai gratuit).
+- Railway redéploie automatiquement à chaque envoi sur la branche `main`.
+- Déjà réglé : volume `/data`, variable `SITE_URL`.
+- Reste à ajouter dans Railway → Variables : `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `STRIPE_SECRET_KEY`
+  (puis plus tard `STRIPE_WEBHOOK_SECRET`, Resend, nom de domaine).
+
 ## Prochaines étapes
 
 - Assurance partenaire, mise en ligne (hébergement, nom de domaine, Stripe en mode réel)
