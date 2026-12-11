@@ -1,0 +1,23 @@
+# Image pour héberger Ayub Drive (Railway, Render, Fly.io, un serveur VPS…).
+# Node 24 : nécessaire pour la base SQLite intégrée (node:sqlite).
+FROM node:24-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:24-slim
+WORKDIR /app
+ENV NODE_ENV=production
+# Les données (base + photos) vont sur un disque permanent monté sur /data.
+ENV DATA_DIR=/data
+COPY --from=build /app/package.json /app/package-lock.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/.next ./.next
+COPY --from=build /app/public ./public
+COPY --from=build /app/next.config.ts ./next.config.ts
+RUN mkdir -p /data && chown -R node:node /data /app
+USER node
+EXPOSE 3000
+CMD ["npm", "start"]

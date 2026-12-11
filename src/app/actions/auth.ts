@@ -1,5 +1,6 @@
 "use server";
 
+import { allow, clientIp } from "@/lib/ratelimit";
 import { redirect } from "next/navigation";
 import { createSession, destroySession } from "@/lib/auth";
 import { get, run } from "@/lib/db";
@@ -22,6 +23,11 @@ export async function login(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const next = safeNext(formData.get("suite"));
+
+  // 10 essais / 15 min par compte, 30 par adresse IP.
+  const ip = await clientIp();
+  if (!allow(`login:${email}`, 10, 15 * 60_000) || !allow(`login-ip:${ip}`, 30, 15 * 60_000))
+    return back("/connexion", "Trop de tentatives. Réessayez dans 15 minutes ou utilisez « Mot de passe oublié ».", next);
 
   const user = get<{ id: number; password_hash: string; suspended: number }>(
     "SELECT id, password_hash, suspended FROM users WHERE email = ?",
@@ -46,6 +52,8 @@ export async function register(formData: FormData) {
   const city = String(formData.get("city") ?? "").trim();
   const next = safeNext(formData.get("suite"));
 
+  if (!allow(`register-ip:${await clientIp()}`, 5, 60 * 60_000))
+    return back("/inscription", "Trop d'inscriptions depuis cette connexion. Réessayez plus tard.", next);
   if (name.length < 2) return back("/inscription", "Indiquez votre nom.", next);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
     return back("/inscription", "Adresse email invalide.", next);

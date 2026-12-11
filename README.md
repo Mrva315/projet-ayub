@@ -120,6 +120,21 @@ et dans les demandes reçues par les propriétaires. L'admin peut valider ou ré
   (Stripe peut demander de justifier l'usage), puis `STRIPE_IDENTITY_KEY=rk_test_...` dans `.env.local`.
 - Compte de démo `client@demo.test` : déjà vérifié.
 
+## Mise en ligne
+
+Le site a besoin d'un serveur qui tourne en continu avec un **disque permanent** (base SQLite + photos) :
+Railway, Render, Fly.io ou un petit VPS. (Pas Vercel/Netlify : leur stockage est effacé à chaque requête.)
+
+1. Créer le service à partir du dépôt GitHub : le `Dockerfile` est détecté automatiquement.
+2. Ajouter un **volume** monté sur `/data`.
+3. Renseigner les variables listées dans `env.example` (SITE_URL, ADMIN_EMAIL, ADMIN_PASSWORD, clés Stripe, Resend).
+4. Brancher le nom de domaine (https fourni par l'hébergeur), puis dans Stripe : adresse du site, webhook
+   `https://ton-domaine/api/stripe/webhook`, et passage en mode réel quand tout est prêt.
+
+Sécurités en production : aucun compte de démo n'est créé (l'admin vient de ADMIN_EMAIL/ADMIN_PASSWORD), cookies
+sécurisés, connexion bloquée après 10 essais ratés (15 min), limites sur l'inscription et le mot de passe oublié.
+Page de santé pour l'hébergeur : `/api/health`.
+
 ## Prochaines étapes
 
 - Assurance partenaire, mise en ligne (hébergement, nom de domaine, Stripe en mode réel)

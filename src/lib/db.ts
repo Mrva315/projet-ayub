@@ -78,8 +78,14 @@ export type Booking = {
   payout_status: string;
 };
 
-const DATA_DIR = path.join(process.cwd(), "data");
-export const UPLOAD_DIR = path.join(process.cwd(), "uploads");
+/*
+ * Emplacement des données. En ligne, DATA_DIR doit pointer vers un disque permanent
+ * (« volume » chez l'hébergeur), sinon tout serait effacé à chaque mise à jour du site.
+ */
+const DATA_DIR = process.env.DATA_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), "data");
+export const UPLOAD_DIR = process.env.DATA_DIR
+  ? path.join(/*turbopackIgnore: true*/ process.env.DATA_DIR, "uploads")
+  : path.join(/*turbopackIgnore: true*/ process.cwd(), "uploads");
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -310,6 +316,7 @@ export function getDb(): DatabaseSync {
   db.exec(SCHEMA);
   migrate(db);
   seedIfEmpty(db);
+  if (process.env.NODE_ENV === "production") ensureAdmin(db);
   globalForDb.__db = db;
   return db;
 }
@@ -342,6 +349,27 @@ export function getCommissionRate(): number {
   return Number.isFinite(rate) ? rate : DEFAULT_COMMISSION_RATE;
 }
 
+/* ---------- Premier démarrage en ligne ---------- */
+
+/**
+ * Crée le compte administrateur à partir de ADMIN_EMAIL / ADMIN_PASSWORD (variables de l'hébergeur),
+ * s'il n'existe pas encore. Le mot de passe se change ensuite depuis « Mon profil ».
+ */
+function ensureAdmin(db: DatabaseSync) {
+  db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('commission_rate', ?)").run(String(DEFAULT_COMMISSION_RATE));
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD ?? "";
+  if (!email) return;
+  if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) return;
+  if (password.length < 12) {
+    console.warn("[démarrage] Administrateur non créé : ADMIN_PASSWORD doit faire au moins 12 caractères.");
+    return;
+  }
+  db.prepare("INSERT INTO users (email, password_hash, name, role, accepted_terms_at) VALUES (?, ?, 'Administrateur', 'admin', datetime('now'))")
+    .run(email, hashPassword(password));
+  console.log(`[démarrage] Compte administrateur créé : ${email}`);
+}
+
 /* ---------- Données de démonstration ---------- */
 
 /*
@@ -357,6 +385,8 @@ function seedIfEmpty(db: DatabaseSync) {
     n: number;
   };
   if (count.n > 0) return;
+  // En ligne : JAMAIS de comptes de démo (mot de passe connu de tous). Seulement l'administrateur.
+  if (process.env.NODE_ENV === "production" && process.env.DEMO_DATA !== "1") return;
 
   const hash = hashPassword(DEMO_PASSWORD);
   const insertUser = db.prepare(

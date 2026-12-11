@@ -6,11 +6,15 @@ import { createSession } from "@/lib/auth";
 import { get, run } from "@/lib/db";
 import { link, sendEmail } from "@/lib/email";
 import { hashPassword } from "@/lib/password";
+import { allow, clientIp } from "@/lib/ratelimit";
 
 const DONE = "Si un compte existe avec cette adresse, vous allez recevoir un email avec un lien pour choisir un nouveau mot de passe (valable 1 heure).";
 
 export async function requestPasswordReset(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  // 3 emails par heure et par adresse, 10 par connexion : évite d'inonder une boîte mail.
+  if (!allow(`reset:${email}`, 3, 3600_000) || !allow(`reset-ip:${await clientIp()}`, 10, 3600_000))
+    redirect(`/mot-de-passe-oublie?ok=${encodeURIComponent(DONE)}`);
   const user = get<{ id: number; name: string; suspended: number }>("SELECT id, name, suspended FROM users WHERE email = ?", email);
   // Même message que le compte existe ou non : on ne révèle pas qui est inscrit.
   if (user && !user.suspended) {
