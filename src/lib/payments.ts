@@ -231,57 +231,70 @@ export function payoutAmount(b: Pick<Booking, "total" | "refunded_amount" | "com
 
 /** Prépare (ou reprend) l'inscription du propriétaire chez Stripe ; renvoie l'adresse où l'envoyer. */
 export async function onboardingLink(userId: number): Promise<string> {
-  const u = get<{ id: number; email: string; stripe_account: string | null }>(
-    "SELECT id, email, stripe_account FROM users WHERE id = ?", userId)!;
+  const u = get<{ id: number; name: string; email: string; stripe_account: string | null }>(
+    "SELECT id, name, email, stripe_account FROM users WHERE id = ?", userId)!;
   if (paymentMode() === "simulation") {
     run("UPDATE users SET stripe_account = ?, payouts_ready = 1 WHERE id = ?", `sim_acct_${u.id}`, u.id);
     return "/proprietaire/versements?ok=" + encodeURIComponent("Compte de versement activé (simulation).");
   }
   let account = u.stripe_account;
   if (!account || isSimulated(account)) {
-    const created = await stripe().accounts.create({
-      type: "express",
-      country: "FR",
-      email: u.email,
-      business_type: "individual",
-      capabilities: { transfers: { requested: true } },
-      // Stripe refuse les adresses « localhost » : l'URL n'est envoyée qu'une fois le site en ligne (https).
-      business_profile: {
-        product_description: `Location de voiture entre particuliers sur ${SITE_NAME}`,
-        ...(SITE_URL.startsWith("https://") ? { url: SITE_URL } : {}),
+    // Comptes Stripe « v2 » (imposés par Stripe pour les nouvelles plateformes) :
+    // le propriétaire est un « bénéficiaire » qui reçoit des virements depuis la plateforme.
+    const created = await stripe().v2.core.accounts.create({
+      contact_email: u.email,
+      display_name: u.name,
+      dashboard: "express",
+      identity: { country: "fr", entity_type: "individual" },
+      defaults: {
+        currency: "eur",
+        locales: ["fr-FR"],
+        responsibilities: { fees_collector: "application", losses_collector: "application" },
+      },
+      configuration: {
+        recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
       },
       metadata: { user_id: String(u.id) },
     });
     account = created.id;
     run("UPDATE users SET stripe_account = ?, payouts_ready = 0 WHERE id = ?", account, u.id);
   }
-  const accountLink = await stripe().accountLinks.create({
+  const accountLink = await stripe().v2.core.accountLinks.create({
     account,
-    type: "account_onboarding",
-    refresh_url: `${SITE_URL}/proprietaire/versements/connecter`,
-    return_url: `${SITE_URL}/proprietaire/versements?retour=1`,
+    use_case: {
+      type: "account_onboarding",
+      account_onboarding: {
+        refresh_url: `${SITE_URL}/proprietaire/versements/connecter`,
+        return_url: `${SITE_URL}/proprietaire/versements?retour=1`,
+      },
+    },
   });
   return accountLink.url;
 }
 
-/** Met à jour l'état du compte de versement depuis Stripe. */
+/** Met à jour l'état du compte de versement depuis Stripe. Renvoie true s'il peut recevoir des virements. */
 export async function refreshPayoutAccount(userId: number) {
   const u = get<{ stripe_account: string | null }>("SELECT stripe_account FROM users WHERE id = ?", userId);
-  if (!u?.stripe_account || isSimulated(u.stripe_account) || paymentMode() === "simulation") return;
-  const acct = await stripe().accounts.retrieve(u.stripe_account);
-  syncAccount(acct);
+  if (!u?.stripe_account || isSimulated(u.stripe_account) || paymentMode() === "simulation") return false;
+  return syncAccount(u.stripe_account);
 }
 
-export function syncAccount(acct: Stripe.Account) {
-  const ready = acct.capabilities?.transfers === "active" && !!acct.payouts_enabled;
-  run("UPDATE users SET payouts_ready = ? WHERE stripe_account = ?", ready ? 1 : 0, acct.id);
+export async function syncAccount(accountId: string) {
+  const acct = await stripe().v2.core.accounts.retrieve(accountId, { include: ["configuration.recipient"] });
+  const ready = acct.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status === "active";
+  run("UPDATE users SET payouts_ready = ? WHERE stripe_account = ?", ready ? 1 : 0, accountId);
+  return ready;
 }
 
-/** Lien vers le tableau de bord Stripe Express du propriétaire (relevés, virements). */
+/** Lien vers l'espace Stripe Express du propriétaire (relevés, virements, IBAN). */
 export async function payoutDashboardLink(userId: number) {
   const u = get<{ stripe_account: string | null }>("SELECT stripe_account FROM users WHERE id = ?", userId);
   if (!u?.stripe_account || isSimulated(u.stripe_account) || paymentMode() === "simulation") return null;
-  return (await stripe().accounts.createLoginLink(u.stripe_account)).url;
+  const l = await stripe().v2.core.accountLinks.create({
+    account: u.stripe_account,
+    use_case: { type: "account_dashboard", account_dashboard: { refresh_url: `${SITE_URL}/proprietaire/versements` } },
+  });
+  return l.url;
 }
 
 /** Tâche automatique : verse les propriétaires dont la location est terminée depuis 7 jours. */
@@ -301,6 +314,9 @@ export async function processPayouts(): Promise<number> {
     if (amount <= 0) {
       run("UPDATE bookings SET payout_status = 'paid', payout_amount = 0, payout_at = datetime('now') WHERE id = ?", b.id);
       continue;
+    }
+    if (b.stripe_account && !b.payouts_ready && !isSimulated(b.stripe_account)) {
+      b.payouts_ready = (await syncAccount(b.stripe_account).catch(() => false)) ? 1 : 0;
     }
     if (!b.stripe_account || !b.payouts_ready) {
       if (b.payout_status !== "waiting_account") {

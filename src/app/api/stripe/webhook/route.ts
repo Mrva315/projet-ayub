@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         break;
       }
       case "account.updated":
-        syncAccount(event.data.object);
+        await syncAccount(event.data.object.id);
         break;
     }
   } catch (e) {
