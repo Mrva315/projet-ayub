@@ -1,4 +1,4 @@
-# Image pour héberger Ayub Drive (Railway, Render, Fly.io, un serveur VPS…).
+# Image pour héberger MTL Location (Railway, Render, Fly.io, un serveur VPS…).
 # Node 24 : nécessaire pour la base SQLite intégrée (node:sqlite).
 FROM node:24-slim AS build
 WORKDIR /app

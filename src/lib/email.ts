@@ -8,7 +8,7 @@ import { SITE_NAME } from "./site";
  *   ils sont enregistrés et visibles dans Admin → Boîte d'envoi.
  * - En production, ajoute dans le fichier .env.local :
  *     RESEND_API_KEY=...      (clé du service d'envoi Resend)
- *     EMAIL_FROM="Ayub Drive <contact@ton-domaine.fr>"
+ *     EMAIL_FROM="MTL Location <contact@ton-domaine.fr>"
  *     SITE_URL=https://ton-domaine.fr
  *   et les emails partiront réellement.
  */

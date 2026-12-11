@@ -1,4 +1,4 @@
-# projet Ayub — Ayub Drive
+# projet Ayub — MTL Location
 
 Plateforme de location de voitures entre particuliers (modèle « Airbnb de la voiture »).
 Projet indépendant, séparé de Statra.
@@ -66,7 +66,7 @@ Pour les envoyer vraiment, crée un compte sur resend.com, vérifie ton nom de d
 
 ```
 RESEND_API_KEY=ta_cle_resend
-EMAIL_FROM="Ayub Drive <contact@ton-domaine.fr>"
+EMAIL_FROM="MTL Location <contact@ton-domaine.fr>"
 SITE_URL=https://ton-domaine.fr
 ADMIN_EMAIL=ton-email-pour-les-alertes@exemple.fr
 ```
