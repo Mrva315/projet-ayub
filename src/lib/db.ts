@@ -23,6 +23,7 @@ export type User = {
   avatar: string | null;
   bio: string;
   phone: string | null;
+  payouts_ready: number;
 };
 
 export type CarStatus = "pending" | "approved" | "rejected";
@@ -45,6 +46,9 @@ export type Car = {
 };
 
 export type BookingStatus =
+  | "awaiting_payment"
+  | "abandoned"
+  | "expired"
   | "pending"
   | "accepted"
   | "declined"
@@ -65,6 +69,12 @@ export type Booking = {
   owner_amount: number;
   status: BookingStatus;
   created_at: string;
+  payment_status: string;
+  checkout_session: string | null;
+  payment_intent: string | null;
+  charge_id: string | null;
+  refunded_amount: number;
+  payout_status: string;
 };
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -259,6 +269,22 @@ function migrate(db: DatabaseSync) {
   if (!ucols.includes("bio")) db.exec("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
   if (!ucols.includes("phone")) db.exec("ALTER TABLE users ADD COLUMN phone TEXT");
   if (!ucols.includes("accepted_terms_at")) db.exec("ALTER TABLE users ADD COLUMN accepted_terms_at TEXT");
+  // Paiement (Stripe) : compte de versement du propriétaire
+  if (!ucols.includes("stripe_account")) db.exec("ALTER TABLE users ADD COLUMN stripe_account TEXT");
+  if (!ucols.includes("payouts_ready")) db.exec("ALTER TABLE users ADD COLUMN payouts_ready INTEGER NOT NULL DEFAULT 0");
+  // Paiement (Stripe) : suivi de l'argent de chaque réservation
+  const pay: [string, string][] = [
+    ["payment_status", "TEXT NOT NULL DEFAULT 'none'"], // none | authorized | paid | partially_refunded | refunded | released
+    ["checkout_session", "TEXT"],
+    ["payment_intent", "TEXT"],
+    ["charge_id", "TEXT"],
+    ["refunded_amount", "INTEGER NOT NULL DEFAULT 0"],
+    ["payout_status", "TEXT NOT NULL DEFAULT 'none'"], // none | waiting_account | paid
+    ["payout_amount", "INTEGER"],
+    ["payout_transfer", "TEXT"],
+    ["payout_at", "TEXT"],
+  ];
+  for (const [col, def] of pay) if (!cols.includes(col)) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} ${def}`);
 }
 
 const globalForDb = globalThis as unknown as { __db?: DatabaseSync };
@@ -374,6 +400,9 @@ function seedIfEmpty(db: DatabaseSync) {
   const pastBooking = db.prepare(`INSERT INTO bookings
     (car_id, renter_id, start_date, end_date, days, price_per_day, total, commission_rate, commission, owner_amount, status)
     VALUES (?, ?, ?, ?, 2, ?, ?, 0.15, ?, ?, 'completed')`);
+  // Données de démo : ces locations passées sont considérées comme payées et versées (simulation).
+  const markPaid = db.prepare(
+    "UPDATE bookings SET payment_status = 'paid', payment_intent = 'sim_demo', payout_status = 'paid', payout_amount = owner_amount, payout_transfer = 'sim_demo', payout_at = datetime('now') WHERE id = ?");
   const insertReview = db.prepare(
     "INSERT INTO reviews (booking_id, author_id, target_id, car_id, direction, rating, comment) VALUES (?, ?, ?, ?, ?, ?, ?)");
   const demoReviews: [string, number, number, string][] = [
@@ -390,6 +419,7 @@ function seedIfEmpty(db: DatabaseSync) {
     const total = car.price_per_day * 2;
     const commission = Math.round(total * 0.15);
     const b = pastBooking.run(car.id, reviewers[who], start, addDaysIso(start, 2), car.price_per_day, total, commission, total - commission);
+    markPaid.run(Number(b.lastInsertRowid));
     insertReview.run(Number(b.lastInsertRowid), reviewers[who], car.owner_id, car.id, "renter_to_owner", rating, comment);
     insertReview.run(Number(b.lastInsertRowid), car.owner_id, reviewers[who], null, "owner_to_renter", 5, "Locataire soigneux et ponctuel, je recommande.");
   });
@@ -401,8 +431,8 @@ function seedIfEmpty(db: DatabaseSync) {
   const start = addDaysIso(todayIso(), 7);
   const end = addDaysIso(start, 3);
   db.prepare(`INSERT INTO bookings
-    (car_id, renter_id, start_date, end_date, days, price_per_day, total, commission_rate, commission, owner_amount, status)
-    VALUES (?, ?, ?, ?, 3, 5000, 15000, 0.15, 2250, 12750, 'pending')`).run(
+    (car_id, renter_id, start_date, end_date, days, price_per_day, total, commission_rate, commission, owner_amount, status, payment_status, payment_intent)
+    VALUES (?, ?, ?, ?, 3, 5000, 15000, 0.15, 2250, 12750, 'pending', 'authorized', 'sim_demo')`).run(
     golf.id,
     Number(client.lastInsertRowid),
     start,

@@ -73,10 +73,41 @@ ADMIN_EMAIL=ton-email-pour-les-alertes@exemple.fr
 
 Ce fichier est ignoré par git : la clé ne sera jamais envoyée sur GitHub.
 
+## Paiement (Stripe)
+
+Le parcours d'argent :
+
+1. **Demande** : le locataire paie par carte via Stripe Checkout. Le montant est **bloqué** (empreinte), pas débité.
+   Les dates sont réservées 35 minutes le temps du paiement.
+2. **Acceptation** : le montant est débité. **Refus / pas de réponse sous 48 h** : l'empreinte est levée, rien n'est débité.
+3. **Annulation** par le locataire après acceptation : remboursé à 100 % jusqu'à 2 jours avant le retrait, 50 % ensuite.
+   Annulation par l'admin : remboursé à 100 %. **Litige** : l'admin indique un montant, il est remboursé sur la carte.
+4. **Versement** : 7 jours après la fin de la location (sans litige en cours), la part du propriétaire
+   (encaissé − remboursements − commission) est virée sur son compte Stripe, puis sur son IBAN.
+   Le propriétaire ajoute son IBAN dans « Mes voitures » → « 💸 Versements ».
+
+**Sans clé Stripe, tout marche en mode simulation** (page de paiement factice, aucun argent réel). L'admin voit le mode
+dans l'onglet « Paiements ».
+
+### Activer Stripe (mode test, gratuit)
+
+1. Crée un compte sur stripe.com, reste en **mode test**, et active **Connect** (Paramètres → Connect, plateforme « marketplace »).
+2. Copie ta clé secrète de test (`sk_test_…`) dans un fichier `.env.local` à la racine du projet (jamais dans le chat ni sur GitHub) :
+   ```
+   STRIPE_SECRET_KEY=sk_test_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
+3. Webhook (filet de sécurité si le client ferme la page après avoir payé) : en local, installe la Stripe CLI puis
+   `stripe listen --forward-to localhost:3000/api/stripe/webhook` (elle affiche le `whsec_…`). En ligne : Stripe → Développeurs →
+   Webhooks → `https://ton-domaine/api/stripe/webhook`, événements `checkout.session.completed`, `checkout.session.expired`, `account.updated`.
+4. Redémarre `npm run dev`. Carte de test : `4242 4242 4242 4242`, date future, n'importe quel code.
+
+Les frais Stripe (environ 1,5 % + 0,25 € par paiement européen, plus les frais Connect) sont payés par la plateforme, sur la commission.
+
 ## Prochaines étapes
 
-- **Étape 2** : paiement en ligne (Stripe Connect), vérification d'identité et du permis, avis et notes
-- **Étape 3** : remboursements réels via Stripe, mise en ligne
+- Vérification d'identité et du permis des locataires
+- Assurance partenaire, mise en ligne (hébergement, nom de domaine, Stripe en mode réel)
 
 ## Technique
 

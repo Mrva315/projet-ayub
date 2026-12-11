@@ -4,8 +4,12 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getCar, isCarAvailable } from "@/lib/cars";
 import { get, getCommissionRate, run, type Booking } from "@/lib/db";
-import { computePrice, countDays, isIsoDate, todayIso } from "@/lib/format";
-import { bookingAnswered, bookingCancelled, bookingCompleted, bookingRequested } from "@/lib/notifications";
+import { computePrice, countDays, euros, isIsoDate, todayIso } from "@/lib/format";
+import { bookingAnswered, bookingCancelled, bookingCompleted } from "@/lib/notifications";
+import {
+  abandonCheckout, capturePayment, confirmAuthorization, paymentMode, releasePayment, renterCancellationRefund,
+  settleCancellation, startCheckout,
+} from "@/lib/payments";
 
 const MAX_DAYS = 60;
 
@@ -33,8 +37,8 @@ export async function createBooking(formData: FormData) {
   const rate = getCommissionRate();
   const { total, commission, ownerAmount } = computePrice(car.price_per_day, days, rate);
   const inserted = run(
-    `INSERT INTO bookings (car_id, renter_id, start_date, end_date, days, price_per_day, total, commission_rate, commission, owner_amount)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO bookings (car_id, renter_id, start_date, end_date, days, price_per_day, total, commission_rate, commission, owner_amount, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'awaiting_payment')`,
     car.id,
     user.id,
     s,
@@ -46,8 +50,43 @@ export async function createBooking(formData: FormData) {
     commission,
     ownerAmount,
   );
-  await bookingRequested(Number(inserted.lastInsertRowid));
-  redirect(`/compte?ok=${encodeURIComponent("Demande de réservation envoyée ! Le propriétaire va vous répondre.")}`);
+  // Les dates sont réservées le temps du paiement ; la demande part chez le propriétaire une fois le montant bloqué.
+  const bookingId = Number(inserted.lastInsertRowid);
+  let url: string;
+  try {
+    url = await startCheckout(bookingId);
+  } catch (e) {
+    console.error(e);
+    run("UPDATE bookings SET status = 'abandoned' WHERE id = ?", bookingId);
+    fail("Le paiement n'a pas pu démarrer. Réessayez dans un instant.");
+  }
+  redirect(url!);
+}
+
+/** Relance le paiement d'une demande pas encore payée. */
+export async function resumePayment(formData: FormData) {
+  const user = await requireUser("/compte");
+  const b = get<Booking>("SELECT * FROM bookings WHERE id = ?", Number(formData.get("bookingId")));
+  if (!b || b.renter_id !== user.id || b.status !== "awaiting_payment") redirect("/compte");
+  redirect(await startCheckout(b.id));
+}
+
+/** Le locataire renonce à payer : les dates sont relâchées. */
+export async function abandonPayment(formData: FormData) {
+  const user = await requireUser("/compte");
+  const b = get<Booking>("SELECT * FROM bookings WHERE id = ?", Number(formData.get("bookingId")));
+  if (b && b.renter_id === user.id) await abandonCheckout(b.id);
+  redirect(`/compte?ok=${encodeURIComponent("Demande annulée, aucun montant n'a été bloqué.")}`);
+}
+
+/** Mode simulation uniquement : remplace Stripe Checkout pour la démo. */
+export async function simulatePayment(formData: FormData) {
+  const user = await requireUser("/compte");
+  if (paymentMode() !== "simulation") redirect("/compte");
+  const b = get<Booking>("SELECT * FROM bookings WHERE id = ?", Number(formData.get("bookingId")));
+  if (!b || b.renter_id !== user.id) redirect("/compte");
+  await confirmAuthorization(b.id, `sim_pi_${b.id}`);
+  redirect(`/compte?ok=${encodeURIComponent("Paiement validé : le montant est bloqué sur votre carte, et la demande envoyée au propriétaire.")}`);
 }
 
 /** Le locataire annule sa réservation (avant la date de retrait). */
@@ -57,9 +96,15 @@ export async function cancelBooking(formData: FormData) {
   if (!b || b.renter_id !== user.id) redirect("/compte");
   if (!["pending", "accepted"].includes(b.status) || b.start_date <= todayIso())
     redirect(`/compte?erreur=${encodeURIComponent("Cette réservation ne peut plus être annulée.")}`);
+  const refund = b.status === "accepted" ? renterCancellationRefund(b) : 0;
+  const settled = await settleCancellation(b.id, refund);
+  if (typeof settled === "string") redirect(`/compte?erreur=${encodeURIComponent(settled)}`);
   run("UPDATE bookings SET status = 'cancelled' WHERE id = ?", b.id);
-  await bookingCancelled(b.id, "client");
-  redirect(`/compte?ok=${encodeURIComponent("Réservation annulée.")}`);
+  await bookingCancelled(b.id, "client", settled);
+  const msg = b.payment_status === "authorized"
+    ? "Réservation annulée : le montant bloqué sur votre carte est libéré."
+    : settled > 0 ? `Réservation annulée : ${euros(settled)} vous sont remboursés (sous 5 à 10 jours).` : "Réservation annulée.";
+  redirect(`/compte?ok=${encodeURIComponent(msg)}`);
 }
 
 /** Le propriétaire répond à une demande, ou clôture une location terminée. */
@@ -82,6 +127,11 @@ export async function respondToBooking(formData: FormData) {
   if (decision === "complete" && b.end_date > todayIso())
     redirect(`/proprietaire?erreur=${encodeURIComponent("La location n'est pas encore terminée.")}#demandes`);
 
+  if (decision === "accept") {
+    const error = await capturePayment(b.id);
+    if (error) redirect(`/proprietaire?erreur=${encodeURIComponent(error)}#demandes`);
+  }
+  if (decision === "decline") await releasePayment(b.id);
   run("UPDATE bookings SET status = ? WHERE id = ?", t.to, b.id);
   if (decision === "complete") await bookingCompleted(b.id);
   else await bookingAnswered(b.id);

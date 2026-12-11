@@ -24,7 +24,7 @@ export default async function OwnerPage({ searchParams }: PageProps<"/proprietai
     `SELECT b.id, b.start_date, b.end_date, b.days, b.total, b.commission, b.owner_amount, b.status,
             c.brand, c.model, u.name AS renter_name
      FROM bookings b JOIN cars c ON c.id = b.car_id JOIN users u ON u.id = b.renter_id
-     WHERE c.owner_id = ? ORDER BY CASE b.status WHEN 'pending' THEN 0 ELSE 1 END, b.start_date DESC`,
+     WHERE c.owner_id = ? AND b.status NOT IN ('awaiting_payment','abandoned') ORDER BY CASE b.status WHEN 'pending' THEN 0 ELSE 1 END, b.start_date DESC`,
     user.id,
   );
   const today = todayIso();
@@ -37,12 +37,19 @@ export default async function OwnerPage({ searchParams }: PageProps<"/proprietai
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageTitle title="Espace propriétaire" subtitle="Gérez vos voitures, vos demandes et vos revenus." />
         <div className="flex gap-3">
+          <Link href="/proprietaire/versements" className="btn-secondary">💸 Versements</Link>
           <Link href="/litiges" className="btn-secondary">Litiges</Link>
           <Link href="/proprietaire/voitures/nouvelle" className="btn">+ Publier une voiture</Link>
         </div>
       </div>
       <Alert message={sp.ok} tone="success" />
       <Alert message={sp.erreur} />
+      {cars.length > 0 && !user.payouts_ready && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm">
+          <span>💳 Ajoutez votre compte bancaire pour recevoir automatiquement l&apos;argent de vos locations.</span>
+          <Link href="/proprietaire/versements" className="btn">Ajouter mon compte</Link>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-4">
         <Stat label="Voitures" value={cars.length} />

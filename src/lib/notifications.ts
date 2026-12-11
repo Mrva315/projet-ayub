@@ -10,14 +10,14 @@ import { SITE_NAME } from "./site";
 
 type BookingInfo = {
   id: number; start_date: string; end_date: string; days: number; total: number;
-  commission: number; owner_amount: number; status: string; car_id: number;
+  commission: number; commission_rate: number; owner_amount: number; status: string; payment_status: string; car_id: number;
   brand: string; model: string; city: string;
   renter_name: string; renter_email: string; owner_name: string; owner_email: string;
 };
 
 export function bookingInfo(id: number) {
   return get<BookingInfo>(
-    `SELECT b.id, b.start_date, b.end_date, b.days, b.total, b.commission, b.owner_amount, b.status, c.id AS car_id,
+    `SELECT b.id, b.start_date, b.end_date, b.days, b.total, b.commission, b.commission_rate, b.owner_amount, b.status, b.payment_status, c.id AS car_id,
             c.brand, c.model, c.city, r.name AS renter_name, r.email AS renter_email,
             o.name AS owner_name, o.email AS owner_email
      FROM bookings b JOIN cars c ON c.id = b.car_id
@@ -46,13 +46,13 @@ export async function bookingRequested(bookingId: number) {
   await sendEmail(b.renter_email, `Demande envoyée : ${carName(b)}`, `Bonjour ${b.renter_name},
 
 Votre demande de réservation pour la ${carName(b)} à ${b.city} ${period(b)} a bien été envoyée à ${b.owner_name}.
-Montant : ${euros(b.total)}.
+Montant : ${euros(b.total)}, bloqué sur votre carte mais PAS encore débité.
 
-Le propriétaire a 48 h pour répondre. Sans réponse, la demande sera automatiquement annulée et vous serez prévenu.
+Le propriétaire a 48 h pour répondre. S'il accepte, le montant est débité. S'il refuse ou ne répond pas, il est libéré et rien ne vous est débité.
 Suivre ma réservation : ${link("/compte")}`, "reservation");
   await sendEmail(b.owner_email, `Nouvelle demande pour votre ${carName(b)}`, `Bonjour ${b.owner_name},
 
-${b.renter_name} souhaite louer votre ${carName(b)} ${period(b)}.
+${b.renter_name} souhaite louer votre ${carName(b)} ${period(b)}. Le paiement est déjà garanti (montant bloqué sur sa carte).
 Vous recevrez ${euros(b.owner_amount)} (commission ${SITE_NAME} déduite : ${euros(b.commission)}).
 
 Répondez dans les 48 h, sinon la demande expirera : ${link("/proprietaire#demandes")}`, "reservation");
@@ -65,6 +65,7 @@ export async function bookingAnswered(bookingId: number) {
     await sendEmail(b.renter_email, `Réservation confirmée : ${carName(b)} 🎉`, `Bonjour ${b.renter_name},
 
 Bonne nouvelle : ${b.owner_name} a accepté votre réservation de la ${carName(b)} ${period(b)}.
+Le montant de ${euros(b.total)} a été débité de votre carte.
 
 Avant le départ :
 • prévoyez votre permis de conduire et une pièce d'identité ;
@@ -82,24 +83,31 @@ C'est votre meilleure protection en cas de dégât.`, "reservation");
     await sendEmail(b.renter_email, `Demande non acceptée : ${carName(b)}`, `Bonjour ${b.renter_name},
 
 ${b.owner_name} n'est malheureusement pas disponible pour votre demande ${period(b)}.
+Le montant bloqué sur votre carte est libéré, rien ne vous est débité.
 D'autres voitures sont sûrement libres à ces dates : ${link(`/recherche?ville=${encodeURIComponent(b.city)}&debut=${b.start_date}&fin=${b.end_date}`)}`, "reservation");
   }
 }
 
-export async function bookingCancelled(bookingId: number, by: "client" | "admin") {
+export async function bookingCancelled(bookingId: number, by: "client" | "admin", refunded = 0) {
   const b = bookingInfo(bookingId);
   if (!b) return;
   const who = by === "client" ? b.renter_name : `l'équipe ${SITE_NAME}`;
+  const kept = b.total - refunded;
+  const ownerPart = b.payment_status !== "released" && kept > 0 && b.payment_status !== "none"
+    ? `\nComme l'annulation est tardive, ${euros(kept)} ne sont pas remboursés au locataire : vous recevrez votre part (${euros(Math.round(kept * (1 - b.commission_rate)))}) avec vos prochains versements.`
+    : "";
   await sendEmail(b.owner_email, `Réservation annulée : ${carName(b)}`, `Bonjour ${b.owner_name},
 
 La réservation de votre ${carName(b)} ${period(b)} a été annulée par ${who}.
-Ces dates sont de nouveau disponibles.`, "reservation");
-  if (by === "admin") {
-    await sendEmail(b.renter_email, `Réservation annulée : ${carName(b)}`, `Bonjour ${b.renter_name},
+Ces dates sont de nouveau disponibles.${ownerPart}`, "reservation");
+  const money = b.payment_status === "released"
+    ? "Le montant qui était bloqué sur votre carte est libéré : rien ne vous est débité."
+    : refunded > 0 ? `Vous êtes remboursé de ${euros(refunded)} sur votre carte (sous 5 à 10 jours selon votre banque).` : "";
+  await sendEmail(b.renter_email, `Réservation annulée : ${carName(b)}`, `Bonjour ${b.renter_name},
 
-Votre réservation de la ${carName(b)} ${period(b)} a été annulée par notre équipe.
-Pour toute question, répondez via le centre d'aide : ${link("/aide")}`, "reservation");
-  }
+Votre réservation de la ${carName(b)} ${period(b)} a été annulée${by === "admin" ? " par notre équipe" : ""}.
+${money}
+Pour toute question : ${link("/aide")}`, "reservation");
 }
 
 export async function bookingExpired(bookingId: number) {
@@ -108,7 +116,7 @@ export async function bookingExpired(bookingId: number) {
   await sendEmail(b.renter_email, `Demande expirée : ${carName(b)}`, `Bonjour ${b.renter_name},
 
 Le propriétaire n'a pas répondu à votre demande dans les 48 h : elle a été annulée automatiquement.
-Aucun montant ne vous sera demandé. Trouvez une autre voiture : ${link(`/recherche?ville=${encodeURIComponent(b.city)}&debut=${b.start_date}&fin=${b.end_date}`)}`, "automatique");
+Le montant bloqué sur votre carte est libéré, rien ne vous est débité. Trouvez une autre voiture : ${link(`/recherche?ville=${encodeURIComponent(b.city)}&debut=${b.start_date}&fin=${b.end_date}`)}`, "automatique");
   await sendEmail(b.owner_email, `Demande expirée : ${carName(b)}`, `Bonjour ${b.owner_name},
 
 Vous n'avez pas répondu sous 48 h à la demande de ${b.renter_name} ${period(b)} : elle a expiré.

@@ -7,6 +7,7 @@ import { get, run } from "@/lib/db";
 import { DISPUTE_REASONS, DISPUTE_STATUS_LABEL, DISPUTE_WINDOW_DAYS, canOpenDispute } from "@/lib/disputes";
 import { emailAdmins, link, sendEmail } from "@/lib/email";
 import { euros } from "@/lib/format";
+import { refundPayment } from "@/lib/payments";
 import { SITE_NAME } from "@/lib/site";
 import { readImages, saveImage } from "@/lib/uploads";
 
@@ -137,11 +138,26 @@ export async function decideDispute(formData: FormData) {
   if (["resolved", "rejected"].includes(status) && !resolution)
     redirect(`${page(id)}?erreur=${encodeURIComponent("Expliquez la décision aux deux parties.")}`);
 
+  // Remboursement réel sur la carte du locataire (pris sur la part du propriétaire et la commission).
+  // Seule la différence avec un remboursement déjà accordé sur ce litige est remboursée (pas de double remboursement).
+  let refundNote = "";
+  const already = get<{ refund_amount: number | null }>("SELECT refund_amount FROM disputes WHERE id = ?", id)?.refund_amount ?? 0;
+  const extra = (refund ?? 0) - already;
+  if (refund && refund < already)
+    redirect(`${page(id)}?erreur=${encodeURIComponent(`${euros(already)} ont déjà été remboursés : le montant ne peut pas baisser.`)}`);
+  if (extra > 0) {
+    const done = await refundPayment(d.booking_id, extra, `litige #${id}`);
+    if (typeof done === "string") redirect(`${page(id)}?erreur=${encodeURIComponent(done)}`);
+    if (done < extra) refundNote = done > 0
+      ? ` (seuls ${euros(done)} restaient remboursables sur cette réservation)`
+      : " (rien n'était remboursable en ligne sur cette réservation : à régler hors plateforme)";
+  }
+
   run("UPDATE disputes SET status = ?, resolution = ?, refund_amount = ?, updated_at = datetime('now') WHERE id = ?",
-    status, resolution, refund, id);
+    status, resolution, refund ?? (already || null), id);
   const summary = `Statut : ${DISPUTE_STATUS_LABEL[status]}` +
     (resolution ? `\nDécision : ${resolution}` : "") +
-    (refund ? `\nRemboursement accordé au locataire : ${euros(refund)}` : "");
+    (refund ? `\nRemboursement accordé au locataire : ${euros(refund)}${refundNote}, sur la carte utilisée pour payer (sous 5 à 10 jours)` : "");
   run("INSERT INTO dispute_messages (dispute_id, author_id, role, body) VALUES (?, NULL, 'auto', ?)", id, summary);
   await notifyParties(d, `Litige #${id} : ${DISPUTE_STATUS_LABEL[status]}`,
     `Le dossier concernant la ${d.brand} ${d.model} a été mis à jour par notre équipe.\n\n${summary}`);

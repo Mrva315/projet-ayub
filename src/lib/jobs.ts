@@ -2,6 +2,7 @@ import { all, run } from "./db";
 import { link, sendEmail } from "./email";
 import { addDaysIso, todayIso } from "./format";
 import { bookingCompleted, bookingExpired, bookingReminder } from "./notifications";
+import { CHECKOUT_MINUTES, PAYOUT_DELAY_DAYS, abandonCheckout, processPayouts, releasePayment } from "./payments";
 
 /*
  * Tâches automatiques, lancées toutes les 10 minutes par src/instrumentation.ts
@@ -12,6 +13,8 @@ export const AUTOMATIONS = [
   { id: "expiration", title: "Demandes sans réponse", description: "Une demande non acceptée sous 48 h (ou à la date de retrait) est annulée, et le client et le propriétaire sont prévenus." },
   { id: "rappel", title: "Rappel la veille", description: "La veille du retrait, le locataire et le propriétaire reçoivent un rappel (documents, état des lieux)." },
   { id: "fin", title: "Fin de location", description: "Le lendemain du retour, la location passe en « Terminée » : le propriétaire voit son revenu, et chacun peut signaler un problème sous 7 jours." },
+  { id: "paiement", title: "Paiements non finalisés", description: `Une demande dont le paiement n'est pas finalisé sous ${CHECKOUT_MINUTES} minutes est abandonnée : les dates redeviennent libres.` },
+  { id: "versement", title: "Versements aux propriétaires", description: `${PAYOUT_DELAY_DAYS} jours après la fin de la location (sans litige en cours), la part du propriétaire est virée sur son compte, avec un email.` },
   { id: "support", title: "Clôture du support", description: "Une demande au support répondue sans nouvelle du client depuis 7 jours est clôturée, avec un email." },
 ] as const;
 
@@ -20,7 +23,7 @@ export type JobReport = Record<(typeof AUTOMATIONS)[number]["id"], number>;
 let running = false;
 
 export async function runJobs(): Promise<JobReport> {
-  const report: JobReport = { expiration: 0, rappel: 0, fin: 0, support: 0 };
+  const report: JobReport = { expiration: 0, rappel: 0, fin: 0, support: 0, paiement: 0, versement: 0 };
   if (running) return report;
   running = true;
   try {
@@ -32,6 +35,7 @@ export async function runJobs(): Promise<JobReport> {
        AND (created_at <= datetime('now', '-48 hours') OR start_date <= ?)`, today);
     for (const b of expired) {
       run("UPDATE bookings SET status = 'expired' WHERE id = ? AND status = 'pending'", b.id);
+      await releasePayment(b.id);
       await bookingExpired(b.id);
       report.expiration++;
     }
@@ -54,6 +58,17 @@ export async function runJobs(): Promise<JobReport> {
       await bookingCompleted(b.id);
       report.fin++;
     }
+
+    // 0. Paiements abandonnés
+    const unpaid = all<{ id: number }>(
+      `SELECT id FROM bookings WHERE status = 'awaiting_payment' AND created_at <= datetime('now', '-${CHECKOUT_MINUTES} minutes')`);
+    for (const b of unpaid) {
+      await abandonCheckout(b.id);
+      report.paiement++;
+    }
+
+    // 5. Versements aux propriétaires
+    report.versement = await processPayouts();
 
     // 4. Demandes de support sans nouvelles
     const stale = all<{ id: number; name: string; email: string; subject: string; access_token: string }>(

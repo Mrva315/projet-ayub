@@ -28,7 +28,7 @@ export const FAQ: FaqEntry[] = [
     section: "Louer",
     question: "Comment annuler ma réservation ?",
     answer:
-      "Allez dans « Mes réservations » et cliquez sur « Annuler ». L'annulation est possible jusqu'à la veille de la date de retrait. Le propriétaire est prévenu automatiquement.",
+      "Allez dans « Mes réservations » et cliquez sur « Annuler », jusqu'à la veille de la date de retrait. Avant l'acceptation du propriétaire : rien n'est débité. Après : remboursement intégral si vous annulez au moins 2 jours avant le retrait, 50 % au-delà. Le montant remboursé est affiché sous le bouton, et le propriétaire est prévenu automatiquement.",
     keywords: ["annuler", "annulation", "rembourser", "changer", "modifier"],
   },
   {
@@ -100,7 +100,7 @@ export const FAQ: FaqEntry[] = [
     section: "Paiement",
     question: "Quand suis-je payé / quand dois-je payer ?",
     answer:
-      "Le paiement en ligne sécurisé arrive bientôt. Le locataire paiera à la réservation, et le propriétaire recevra son argent automatiquement après la location. Ne payez jamais en dehors de la plateforme.",
+      "Locataire : vous payez par carte en faisant votre demande, via Stripe (paiement sécurisé). Le montant est seulement bloqué : il n'est débité que si le propriétaire accepte, sinon il est libéré. Propriétaire : votre part (prix − commission) est virée automatiquement sur votre compte bancaire 7 jours après la fin de la location ; ajoutez votre IBAN dans « Mes voitures » → « Versements ». Ne payez jamais en dehors de la plateforme : vous ne seriez ni assuré ni protégé.",
     keywords: ["paiement", "payer", "paye", "virement", "carte", "rib", "argent", "verse"],
   },
   {

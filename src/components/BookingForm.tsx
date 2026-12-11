@@ -59,10 +59,10 @@ export default function BookingForm({
       ) : null}
 
       <button className="btn w-full" disabled={!price}>
-        {isLoggedIn ? "Demander à réserver" : "Se connecter pour réserver"}
+        {isLoggedIn ? "Demander et payer" : "Se connecter pour réserver"}
       </button>
       <p className="text-center text-xs text-slate-500">
-        Aucun paiement pour l&apos;instant : le propriétaire doit d&apos;abord accepter votre demande.
+        Paiement sécurisé : le montant est bloqué sur votre carte et débité seulement si le propriétaire accepte.
       </p>
     </form>
   );

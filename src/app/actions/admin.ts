@@ -44,17 +44,21 @@ export async function setCommission(formData: FormData) {
 export async function adminCancelBooking(formData: FormData) {
   await requireAdmin();
   const id = Number(formData.get("bookingId"));
-  const b = get<{ status: string }>("SELECT status FROM bookings WHERE id = ?", id);
+  const b = get<{ status: string; total: number }>("SELECT status, total FROM bookings WHERE id = ?", id);
   if (b && ["pending", "accepted"].includes(b.status)) {
+    // Annulation par la plateforme : le locataire est intégralement remboursé.
+    const { settleCancellation } = await import("@/lib/payments");
+    const settled = await settleCancellation(id, b.total);
+    if (typeof settled === "string") back("reservations", settled);
     run("UPDATE bookings SET status = 'cancelled' WHERE id = ?", id);
-    await bookingCancelled(id, "admin");
+    await bookingCancelled(id, "admin", typeof settled === "number" ? settled : 0);
   }
-  back("reservations", "Réservation annulée.");
+  back("reservations", "Réservation annulée, locataire remboursé.");
 }
 
 export async function runJobsNow() {
   await requireAdmin();
   const { runJobs } = await import("@/lib/jobs");
   const r = await runJobs();
-  back("automatisations", `Tâches lancées : ${r.expiration} demande(s) expirée(s), ${r.rappel} rappel(s), ${r.fin} location(s) terminée(s), ${r.support} demande(s) clôturée(s).`);
+  back("automatisations", `Tâches lancées : ${r.expiration} demande(s) expirée(s), ${r.rappel} rappel(s), ${r.fin} location(s) terminée(s), ${r.support} demande(s) clôturée(s), ${r.paiement} paiement(s) abandonné(s), ${r.versement} versement(s).`);
 }

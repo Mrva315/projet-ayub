@@ -72,6 +72,8 @@ export const TRANSMISSIONS = ["Manuelle", "Automatique"] as const;
 export const FUELS = ["Essence", "Diesel", "Hybride", "Électrique"] as const;
 
 export const BOOKING_STATUS_LABEL: Record<string, string> = {
+  awaiting_payment: "Paiement en cours",
+  abandoned: "Paiement non finalisé",
   pending: "En attente",
   accepted: "Acceptée",
   declined: "Refusée",
@@ -84,4 +86,19 @@ export const CAR_STATUS_LABEL: Record<string, string> = {
   pending: "En attente de validation",
   approved: "En ligne",
   rejected: "Refusée",
+};
+
+export const PAYMENT_STATUS_LABEL: Record<string, string> = {
+  none: "—",
+  authorized: "Montant bloqué",
+  paid: "Payé",
+  partially_refunded: "Remboursé en partie",
+  refunded: "Remboursé",
+  released: "Débloqué (non débité)",
+};
+
+export const PAYOUT_STATUS_LABEL: Record<string, string> = {
+  none: "À venir",
+  waiting_account: "En attente de votre compte bancaire",
+  paid: "Versé",
 };

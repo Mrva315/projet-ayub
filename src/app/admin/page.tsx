@@ -5,6 +5,8 @@ import { Alert, DisputeBadge, PageTitle, Stat, StatusBadge, TicketBadge } from "
 import { AUTOMATIONS } from "@/lib/jobs";
 import { toggleReviewHidden } from "@/app/actions/reviews";
 import { Stars } from "@/components/Stars";
+import { PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL } from "@/lib/format";
+import { paymentMode, payoutAmount } from "@/lib/payments";
 import { requireAdmin } from "@/lib/auth";
 import { all, get, getCommissionRate } from "@/lib/db";
 import { dateFr, euros } from "@/lib/format";
@@ -19,6 +21,7 @@ const TABS = [
   ["support", "Support"],
   ["litiges", "Litiges"],
   ["avis", "Avis"],
+  ["paiements", "Paiements"],
   ["emails", "Boîte d'envoi"],
   ["automatisations", "Automatisations"],
   ["commissions", "Commissions"],
@@ -50,6 +53,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {tab === "support" && <Support />}
       {tab === "litiges" && <Disputes />}
       {tab === "avis" && <Reviews />}
+      {tab === "paiements" && <Payments />}
       {tab === "emails" && <Outbox />}
       {tab === "automatisations" && <Automations />}
     </div>
@@ -369,6 +373,69 @@ function Reviews() {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function Payments() {
+  const mode = paymentMode();
+  const rows = all<{ id: number; brand: string; model: string; renter: string; owner: string; status: string; total: number;
+    refunded_amount: number; commission_rate: number; payment_status: string; payout_status: string; payout_amount: number | null;
+    payment_intent: string | null; end_date: string }>(
+    `SELECT b.id, c.brand, c.model, r.name AS renter, o.name AS owner, b.status, b.total, b.refunded_amount, b.commission_rate,
+            b.payment_status, b.payout_status, b.payout_amount, b.payment_intent, b.end_date
+     FROM bookings b JOIN cars c ON c.id = b.car_id JOIN users r ON r.id = b.renter_id JOIN users o ON o.id = c.owner_id
+     WHERE b.payment_status != 'none' ORDER BY b.id DESC LIMIT 300`);
+  const captured = rows.filter((r) => ["paid", "partially_refunded", "refunded"].includes(r.payment_status));
+  const sum = (f: (r: (typeof rows)[number]) => number, list = captured) => list.reduce((s, r) => s + f(r), 0);
+  const cashed = sum((r) => r.total);
+  const refunded = sum((r) => r.refunded_amount);
+  const owners = sum((r) => (r.payout_status === "paid" ? r.payout_amount ?? 0 : payoutAmount(r)));
+  const toPay = sum((r) => (r.payout_status === "paid" ? 0 : payoutAmount(r)));
+  const blocked = sum((r) => r.total, rows.filter((r) => r.payment_status === "authorized"));
+  const banner = {
+    simulation: ["border-amber-200 bg-amber-50 text-amber-800", "Mode SIMULATION : aucun argent réel ne circule. Ajoutez STRIPE_SECRET_KEY dans .env.local pour activer Stripe (voir README)."],
+    test: ["border-sky-200 bg-sky-50 text-sky-800", "Stripe en mode TEST : paiements avec les cartes de test Stripe (4242 4242 4242 4242), aucun argent réel."],
+    live: ["border-emerald-200 bg-emerald-50 text-emerald-800", "Stripe en mode RÉEL : les paiements sont encaissés pour de vrai."],
+  }[mode];
+  const dashboard = mode === "live" ? "https://dashboard.stripe.com" : "https://dashboard.stripe.com/test";
+
+  return (
+    <div className="space-y-6">
+      <div className={`rounded-lg border p-3 text-sm ${banner[0]}`}>{banner[1]}</div>
+      <div className="grid gap-4 sm:grid-cols-5">
+        <Stat label="Montants bloqués (en attente)" value={euros(blocked)} />
+        <Stat label="Encaissé" value={euros(cashed)} />
+        <Stat label="Remboursé" value={euros(refunded)} />
+        <Stat label="Commission nette" value={euros(cashed - refunded - owners)} />
+        <Stat label="Reste à verser aux propriétaires" value={euros(toPay)} />
+      </div>
+      <div className="card overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left text-slate-500">
+            <tr><th className="p-3">#</th><th className="p-3">Location</th><th className="p-3">Montant</th><th className="p-3">Paiement</th><th className="p-3">Versement propriétaire</th></tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="p-3"><Link href={`/reservations/${r.id}`} className="text-brand-600">#{r.id}</Link></td>
+                <td className="p-3">{r.brand} {r.model}<div className="text-xs text-slate-500">{r.renter} → {r.owner}</div></td>
+                <td className="p-3">{euros(r.total)}{r.refunded_amount > 0 && <div className="text-xs text-slate-500">−{euros(r.refunded_amount)} remboursés</div>}</td>
+                <td className="p-3">
+                  {PAYMENT_STATUS_LABEL[r.payment_status] ?? r.payment_status}
+                  {r.payment_intent && !r.payment_intent.startsWith("sim_") && (
+                    <a href={`${dashboard}/payments/${r.payment_intent}`} target="_blank" rel="noreferrer" className="block text-xs text-brand-600">Voir dans Stripe ↗</a>
+                  )}
+                </td>
+                <td className="p-3">
+                  {r.payment_status === "refunded" ? "Rien à verser" : PAYOUT_STATUS_LABEL[r.payout_status] ?? r.payout_status}
+                  {captured.includes(r) && r.payment_status !== "refunded" && <div className="text-xs text-slate-500">{euros(r.payout_status === "paid" ? r.payout_amount ?? 0 : payoutAmount(r))}</div>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

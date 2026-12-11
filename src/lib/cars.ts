@@ -21,7 +21,7 @@ export type SearchFilters = {
  */
 const AVAILABLE = `
   NOT EXISTS (SELECT 1 FROM bookings b WHERE b.car_id = c.id
-              AND b.status IN ('pending','accepted')
+              AND b.status IN ('awaiting_payment','pending','accepted')
               AND b.start_date < ? AND b.end_date > ?)
   AND NOT EXISTS (SELECT 1 FROM unavailability u WHERE u.car_id = c.id
               AND u.start_date < ? AND u.end_date > ?)`;
@@ -100,7 +100,7 @@ export function getCarPhotos(carId: number) {
 export function getBusyPeriods(carId: number, fromIso: string) {
   return all<{ start_date: string; end_date: string; kind: string }>(
     `SELECT start_date, end_date, 'reservation' AS kind FROM bookings
-       WHERE car_id = ? AND status IN ('pending','accepted') AND end_date > ?
+       WHERE car_id = ? AND status IN ('awaiting_payment','pending','accepted') AND end_date > ?
      UNION ALL
      SELECT start_date, end_date, 'indisponible' AS kind FROM unavailability
        WHERE car_id = ? AND end_date > ?
