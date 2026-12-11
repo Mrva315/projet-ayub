@@ -1,9 +1,11 @@
 import Stripe from "stripe";
+import { syncIdentity } from "@/lib/identity";
 import { abandonCheckout, confirmAuthorization, syncAccount } from "@/lib/payments";
 
 /*
  * Notifications envoyées par Stripe (filet de sécurité si le locataire ferme son navigateur après avoir payé).
- * Événements à activer dans Stripe : checkout.session.completed, checkout.session.expired, account.updated.
+ * Événements à activer dans Stripe : checkout.session.completed, checkout.session.expired, account.updated,
+ * identity.verification_session.verified, identity.verification_session.requires_input, identity.verification_session.processing.
  */
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -31,6 +33,11 @@ export async function POST(request: Request) {
         if (s.metadata?.booking_id) await abandonCheckout(Number(s.metadata.booking_id));
         break;
       }
+      case "identity.verification_session.verified":
+      case "identity.verification_session.requires_input":
+      case "identity.verification_session.processing":
+        await syncIdentity(event.data.object.id);
+        break;
       case "account.updated":
         await syncAccount(event.data.object.id);
         break;

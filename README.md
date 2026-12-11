@@ -104,9 +104,24 @@ dans l'onglet « Paiements ».
 
 Les frais Stripe (environ 1,5 % + 0,25 € par paiement européen, plus les frais Connect) sont payés par la plateforme, sur la commission.
 
+## Vérification du permis (Stripe Identity)
+
+Avant sa première location, le locataire vérifie son permis : photo recto/verso + selfie sur la page sécurisée Stripe.
+Stripe lit la date de naissance et la date d'obtention ; le site valide automatiquement si le locataire a au moins
+21 ans et le permis depuis au moins 2 ans (réglable dans `src/lib/identity.ts`). Badge « ✅ Permis vérifié » sur le profil
+et dans les demandes reçues par les propriétaires. L'admin peut valider ou réinitialiser à la main (onglet Utilisateurs).
+
+- Sans clé Stripe : simulation (le locataire saisit ses dates).
+- Avec Stripe : activer **Identity** dans le tableau de bord Stripe (gratuit en mode test ; environ 1,50 € par vérification en réel).
+  Webhook : ajouter les événements `identity.verification_session.verified`, `.requires_input`, `.processing`.
+- **Âge minimum** : Stripe ne transmet la date de naissance (donnée sensible) qu'à une clé restreinte dédiée. Sans elle, le site
+  contrôle l'authenticité du permis, le selfie et l'ancienneté du permis (2 ans), mais pas l'âge. Pour activer le contrôle d'âge :
+  Stripe → Développeurs → Clés API → « Créer une clé restreinte » avec le droit Identity « lecture des résultats sensibles »
+  (Stripe peut demander de justifier l'usage), puis `STRIPE_IDENTITY_KEY=rk_test_...` dans `.env.local`.
+- Compte de démo `client@demo.test` : déjà vérifié.
+
 ## Prochaines étapes
 
-- Vérification d'identité et du permis des locataires
 - Assurance partenaire, mise en ligne (hébergement, nom de domaine, Stripe en mode réel)
 
 ## Technique

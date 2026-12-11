@@ -33,6 +33,9 @@ export async function createBooking(formData: FormData) {
   if (days < 1) fail("La date de retour doit être après la date de retrait.");
   if (days > MAX_DAYS) fail(`Une location ne peut pas dépasser ${MAX_DAYS} jours.`);
   if (!isCarAvailable(car.id, s, e)) fail("Désolé, la voiture n'est plus disponible à ces dates.");
+  // Permis vérifié obligatoire avant la première location ; on revient ensuite sur la voiture avec les mêmes dates.
+  if (user.identity_status !== "verified")
+    redirect(`/compte/verification?suite=${encodeURIComponent(`${page}?debut=${s}&fin=${e}`)}`);
 
   const rate = getCommissionRate();
   const { total, commission, ownerAmount } = computePrice(car.price_per_day, days, rate);

@@ -29,7 +29,7 @@ export function paymentMode(): PaymentMode {
   return secretKey.startsWith("sk_live_") || secretKey.startsWith("rk_live_") ? "live" : "test";
 }
 
-function stripe(): Stripe {
+export function stripe(): Stripe {
   if (!secretKey) throw new Error("Stripe n'est pas configuré");
   globalForStripe.__stripe ??= new Stripe(secretKey);
   return globalForStripe.__stripe;

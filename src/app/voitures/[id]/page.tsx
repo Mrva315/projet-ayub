@@ -150,6 +150,7 @@ export default async function CarPage({ params, searchParams }: PageProps<"/voit
                 defaultStart={isIsoDate(debut) ? debut : ""}
                 defaultEnd={isIsoDate(fin) ? fin : ""}
                 isLoggedIn={!!user}
+                isVerified={user?.identity_status === "verified"}
               />
             )}
             {busy.length > 0 && (

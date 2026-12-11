@@ -24,6 +24,7 @@ export type User = {
   bio: string;
   phone: string | null;
   payouts_ready: number;
+  identity_status: string;
 };
 
 export type CarStatus = "pending" | "approved" | "rejected";
@@ -272,6 +273,17 @@ function migrate(db: DatabaseSync) {
   // Paiement (Stripe) : compte de versement du propriétaire
   if (!ucols.includes("stripe_account")) db.exec("ALTER TABLE users ADD COLUMN stripe_account TEXT");
   if (!ucols.includes("payouts_ready")) db.exec("ALTER TABLE users ADD COLUMN payouts_ready INTEGER NOT NULL DEFAULT 0");
+  // Vérification d'identité et du permis (Stripe Identity)
+  const idCols: [string, string][] = [
+    ["identity_status", "TEXT NOT NULL DEFAULT 'none'"], // none | pending | verified | failed
+    ["identity_session", "TEXT"],
+    ["identity_error", "TEXT"],
+    ["identity_verified_at", "TEXT"],
+    ["birth_date", "TEXT"],
+    ["license_issued", "TEXT"],
+    ["license_expires", "TEXT"],
+  ];
+  for (const [col, def] of idCols) if (!ucols.includes(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
   // Paiement (Stripe) : suivi de l'argent de chaque réservation
   const pay: [string, string][] = [
     ["payment_status", "TEXT NOT NULL DEFAULT 'none'"], // none | authorized | paid | partially_refunded | refunded | released
@@ -376,6 +388,10 @@ function seedIfEmpty(db: DatabaseSync) {
   db.prepare(
     "INSERT INTO settings (key, value) VALUES ('commission_rate', ?)",
   ).run(String(DEFAULT_COMMISSION_RATE));
+  // Le locataire de démo a déjà vérifié son permis (pour tester les réservations sans repasser par la vérification).
+  const markVerified = db.prepare(`UPDATE users SET identity_status = 'verified', identity_verified_at = datetime('now'),
+    birth_date = '1994-05-12', license_issued = '2014-07-01' WHERE id = ?`);
+  markVerified.run(Number(client.lastInsertRowid));
 
   const insertCar = db.prepare(`INSERT INTO cars
     (owner_id, brand, model, year, category, city, price_per_day, seats, transmission, fuel, description, status)
@@ -397,6 +413,7 @@ function seedIfEmpty(db: DatabaseSync) {
   // Locations passées avec avis, pour que le site ne paraisse pas vide.
   const reviewers = ["Inès R.", "Thomas L.", "Amina K."].map((name, i) =>
     Number(insertUser.run(`membre${i + 1}@demo.test`, hash, name, "user", "Paris").lastInsertRowid));
+  reviewers.forEach((id) => markVerified.run(id));
   const pastBooking = db.prepare(`INSERT INTO bookings
     (car_id, renter_id, start_date, end_date, days, price_per_day, total, commission_rate, commission, owner_amount, status)
     VALUES (?, ?, ?, ?, 2, ?, ?, 0.15, ?, ?, 'completed')`);

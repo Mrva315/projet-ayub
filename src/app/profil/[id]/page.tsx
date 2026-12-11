@@ -14,8 +14,8 @@ export async function generateMetadata({ params }: PageProps<"/profil/[id]">) {
 
 export default async function PublicProfilePage({ params }: PageProps<"/profil/[id]">) {
   const { id } = await params;
-  const u = get<{ id: number; name: string; city: string | null; bio: string; avatar: string | null; created_at: string; suspended: number }>(
-    "SELECT id, name, city, bio, avatar, created_at, suspended FROM users WHERE id = ?", Number(id));
+  const u = get<{ id: number; name: string; city: string | null; bio: string; avatar: string | null; created_at: string; suspended: number; identity_status: string }>(
+    "SELECT id, name, city, bio, avatar, created_at, suspended, identity_status FROM users WHERE id = ?", Number(id));
   if (!u) notFound();
   const rating = userRating(u.id);
   const reviews = u.suspended ? [] : userReviews(u.id);
@@ -35,6 +35,9 @@ export default async function PublicProfilePage({ params }: PageProps<"/profil/[
           </p>
           <div className="mt-2 flex flex-wrap justify-center gap-3 text-sm sm:justify-start">
             <RatingSummary avg={rating.avg} count={rating.count} />
+            {u.identity_status === "verified" && (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">✅ Permis vérifié</span>
+            )}
             <span className="text-slate-500">· {cars.length} voiture{cars.length > 1 ? "s" : ""} · {trips} location{trips > 1 ? "s" : ""}</span>
           </div>
           {u.bio && <p className="mt-3 whitespace-pre-line text-slate-700">{u.bio}</p>}

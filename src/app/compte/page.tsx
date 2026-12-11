@@ -42,6 +42,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
       </p>
       <Alert message={sp.ok} tone="success" />
       <Alert message={sp.erreur} />
+      {user.identity_status !== "verified" && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm">
+          <span>🪪 Vérifiez votre permis de conduire une fois pour toutes : c&apos;est obligatoire pour louer.</span>
+          <Link href="/compte/verification" className="btn">Vérifier mon permis</Link>
+        </div>
+      )}
 
       <h2 className="mb-3 text-lg font-semibold">À venir</h2>
       {upcoming.length === 0 ? (

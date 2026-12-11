@@ -96,6 +96,14 @@ export const FAQ: FaqEntry[] = [
     keywords: ["bloquer", "disponibilite", "dates", "calendrier", "indisponible"],
   },
   {
+    id: "permis",
+    section: "Sécurité",
+    question: "Pourquoi dois-je vérifier mon permis ?",
+    answer:
+      "Pour protéger les propriétaires, chaque locataire vérifie son permis avant sa première location : une photo du permis et un selfie, en 2 minutes, via notre partenaire Stripe. Il faut avoir au moins 21 ans et le permis depuis au moins 2 ans. C'est à faire une seule fois, depuis « Mes réservations » ou au moment de réserver. Vos documents ne sont pas visibles par les propriétaires.",
+    keywords: ["permis", "identite", "verification", "verifier", "selfie", "age", "jeune", "conducteur", "papiers"],
+  },
+  {
     id: "paiement",
     section: "Paiement",
     question: "Quand suis-je payé / quand dois-je payer ?",

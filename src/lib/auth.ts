@@ -39,7 +39,7 @@ export async function getCurrentUser(): Promise<User | null> {
   const token = store.get(COOKIE)?.value;
   if (!token) return null;
   const user = get<User>(
-    `SELECT u.id, u.email, u.name, u.role, u.city, u.suspended, u.created_at, u.avatar, u.bio, u.phone, u.payouts_ready
+    `SELECT u.id, u.email, u.name, u.role, u.city, u.suspended, u.created_at, u.avatar, u.bio, u.phone, u.payouts_ready, u.identity_status
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token = ? AND s.expires_at > ?`,
     token,

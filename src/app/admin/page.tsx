@@ -4,6 +4,8 @@ import CarImage from "@/components/CarImage";
 import { Alert, DisputeBadge, PageTitle, Stat, StatusBadge, TicketBadge } from "@/components/ui";
 import { AUTOMATIONS } from "@/lib/jobs";
 import { toggleReviewHidden } from "@/app/actions/reviews";
+import { adminIdentityAction } from "@/app/actions/identity";
+import { IDENTITY_STATUS_LABEL } from "@/lib/identity";
 import { Stars } from "@/components/Stars";
 import { PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL } from "@/lib/format";
 import { paymentMode, payoutAmount } from "@/lib/payments";
@@ -167,7 +169,7 @@ function Bookings() {
 
 function Users() {
   const users = all<{ id: number; name: string; email: string; role: string; city: string | null;
-    suspended: number; created_at: string; cars: number; bookings: number }>(
+    suspended: number; created_at: string; cars: number; bookings: number; identity_status: string; identity_error: string | null }>(
     `SELECT u.*, (SELECT COUNT(*) FROM cars c WHERE c.owner_id = u.id) AS cars,
             (SELECT COUNT(*) FROM bookings b WHERE b.renter_id = u.id) AS bookings
      FROM users u ORDER BY u.id DESC`,
@@ -179,7 +181,7 @@ function Users() {
           <tr>
             <th className="p-3 font-medium">Nom</th><th className="p-3 font-medium">Email</th>
             <th className="p-3 font-medium">Ville</th><th className="p-3 font-medium">Voitures</th>
-            <th className="p-3 font-medium">Locations</th><th className="p-3 font-medium">Inscrit le</th><th className="p-3"></th>
+            <th className="p-3 font-medium">Locations</th><th className="p-3 font-medium">Permis</th><th className="p-3 font-medium">Inscrit le</th><th className="p-3"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -193,6 +195,21 @@ function Users() {
               <td className="p-3">{u.city ?? "—"}</td>
               <td className="p-3">{u.cars}</td>
               <td className="p-3">{u.bookings}</td>
+              <td className="p-3">
+                <span className={u.identity_status === "verified" ? "text-emerald-700" : u.identity_status === "failed" ? "text-red-600" : "text-slate-500"}>
+                  {IDENTITY_STATUS_LABEL[u.identity_status] ?? u.identity_status}
+                </span>
+                {u.identity_error && <div className="max-w-48 text-xs text-slate-500">{u.identity_error}</div>}
+                {u.role !== "admin" && (
+                  <form action={adminIdentityAction} className="mt-1">
+                    <input type="hidden" name="userId" value={u.id} />
+                    <input type="hidden" name="decision" value={u.identity_status === "verified" ? "reset" : "verify"} />
+                    <button className="text-xs font-semibold text-brand-600">
+                      {u.identity_status === "verified" ? "Réinitialiser" : "Valider à la main"}
+                    </button>
+                  </form>
+                )}
+              </td>
               <td className="p-3">{dateFr(u.created_at.slice(0, 10))}</td>
               <td className="p-3">
                 {u.role !== "admin" && (

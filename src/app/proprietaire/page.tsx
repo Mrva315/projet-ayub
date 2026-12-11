@@ -14,6 +14,8 @@ type Req = {
   id: number; start_date: string; end_date: string; days: number; total: number;
   commission: number; owner_amount: number; status: string; brand: string; model: string;
   renter_name: string;
+  renter_id: number;
+  renter_verified: number;
 };
 
 export default async function OwnerPage({ searchParams }: PageProps<"/proprietaire">) {
@@ -22,7 +24,7 @@ export default async function OwnerPage({ searchParams }: PageProps<"/proprietai
   const cars = carsOfOwner(user.id);
   const bookings = all<Req>(
     `SELECT b.id, b.start_date, b.end_date, b.days, b.total, b.commission, b.owner_amount, b.status,
-            c.brand, c.model, u.name AS renter_name
+            c.brand, c.model, u.name AS renter_name, u.id AS renter_id, (u.identity_status = 'verified') AS renter_verified
      FROM bookings b JOIN cars c ON c.id = b.car_id JOIN users u ON u.id = b.renter_id
      WHERE c.owner_id = ? AND b.status NOT IN ('awaiting_payment','abandoned') ORDER BY CASE b.status WHEN 'pending' THEN 0 ELSE 1 END, b.start_date DESC`,
     user.id,
@@ -80,7 +82,10 @@ export default async function OwnerPage({ searchParams }: PageProps<"/proprietai
                 {bookings.map((b) => (
                   <tr key={b.id}>
                     <td className="p-3 font-medium">{b.brand} {b.model}</td>
-                    <td className="p-3">{b.renter_name}</td>
+                    <td className="p-3">
+                      <Link href={`/profil/${b.renter_id}`} className="hover:underline">{b.renter_name}</Link>
+                      {b.renter_verified ? <div className="text-xs text-emerald-700">✅ Permis vérifié</div> : null}
+                    </td>
                     <td className="p-3 whitespace-nowrap">{dateFr(b.start_date)} → {dateFr(b.end_date)} <span className="text-slate-400">({b.days} j)</span></td>
                     <td className="p-3">{euros(b.total)}</td>
                     <td className="p-3 font-semibold">{euros(b.owner_amount)} <span className="block text-xs font-normal text-slate-400">commission {euros(b.commission)}</span></td>
