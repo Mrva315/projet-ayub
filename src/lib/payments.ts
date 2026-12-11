@@ -245,7 +245,11 @@ export async function onboardingLink(userId: number): Promise<string> {
       email: u.email,
       business_type: "individual",
       capabilities: { transfers: { requested: true } },
-      business_profile: { product_description: `Location de voiture entre particuliers sur ${SITE_NAME}`, url: SITE_URL },
+      // Stripe refuse les adresses « localhost » : l'URL n'est envoyée qu'une fois le site en ligne (https).
+      business_profile: {
+        product_description: `Location de voiture entre particuliers sur ${SITE_NAME}`,
+        ...(SITE_URL.startsWith("https://") ? { url: SITE_URL } : {}),
+      },
       metadata: { user_id: String(u.id) },
     });
     account = created.id;
