@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createSession, destroySession } from "@/lib/auth";
 import { get, run } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { welcome } from "@/lib/notifications";
 
 function safeNext(value: FormDataEntryValue | null): string {
   const s = typeof value === "string" ? value : "";
@@ -65,6 +66,7 @@ export async function register(formData: FormData) {
     city || null,
   );
   await createSession(Number(result.lastInsertRowid));
+  await welcome(name, email);
   redirect(next);
 }
 

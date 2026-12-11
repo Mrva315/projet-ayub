@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { adminCancelBooking, moderateCar, setCommission, toggleSuspend } from "@/app/actions/admin";
+import { adminCancelBooking, moderateCar, runJobsNow, setCommission, toggleSuspend } from "@/app/actions/admin";
 import CarImage from "@/components/CarImage";
-import { Alert, PageTitle, Stat, StatusBadge } from "@/components/ui";
+import { Alert, DisputeBadge, PageTitle, Stat, StatusBadge, TicketBadge } from "@/components/ui";
+import { AUTOMATIONS } from "@/lib/jobs";
 import { requireAdmin } from "@/lib/auth";
 import { all, get, getCommissionRate } from "@/lib/db";
 import { dateFr, euros } from "@/lib/format";
@@ -13,6 +14,10 @@ const TABS = [
   ["annonces", "Annonces"],
   ["reservations", "Réservations"],
   ["utilisateurs", "Utilisateurs"],
+  ["support", "Support"],
+  ["litiges", "Litiges"],
+  ["emails", "Boîte d'envoi"],
+  ["automatisations", "Automatisations"],
   ["commissions", "Commissions"],
 ] as const;
 
@@ -39,6 +44,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {tab === "reservations" && <Bookings />}
       {tab === "utilisateurs" && <Users />}
       {tab === "commissions" && <Commissions />}
+      {tab === "support" && <Support />}
+      {tab === "litiges" && <Disputes />}
+      {tab === "emails" && <Outbox />}
+      {tab === "automatisations" && <Automations />}
     </div>
   );
 }
@@ -56,6 +65,9 @@ function Overview() {
       <Stat label="Réservations en attente" value={n("SELECT COUNT(*) AS n FROM bookings WHERE status='pending'")} />
       <Stat label="Volume des locations confirmées" value={euros(money.volume)} />
       <Stat label="Commissions de la plateforme" value={euros(money.commission)} />
+      <Stat label="Demandes support en attente" value={n("SELECT COUNT(*) AS n FROM tickets WHERE status='open'")} />
+      <Stat label="Litiges à traiter" value={n("SELECT COUNT(*) AS n FROM disputes WHERE status IN ('open','in_progress')")} />
+      <Stat label="Emails envoyés (7 jours)" value={n("SELECT COUNT(*) AS n FROM emails WHERE created_at >= datetime('now','-7 days')")} />
     </div>
   );
 }
@@ -209,6 +221,117 @@ function Commissions() {
       <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
         Exemple : location de 50 € × 3 jours = {euros(ex.total)} → commission {euros(ex.commission)}, le propriétaire reçoit {euros(ex.total - ex.commission)}.
       </p>
+    </div>
+  );
+}
+
+function Support() {
+  const tickets = all<{ id: number; name: string; email: string; category: string; subject: string; status: string;
+    updated_at: string; access_token: string }>(
+    `SELECT id, name, email, category, subject, status, updated_at, access_token FROM tickets
+     ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'answered' THEN 1 ELSE 2 END, updated_at DESC`,
+  );
+  if (tickets.length === 0) return <div className="card p-8 text-center text-slate-500">Aucune demande au support.</div>;
+  return (
+    <div className="card divide-y divide-slate-100">
+      {tickets.map((t) => (
+        <Link key={t.id} href={`/aide/demandes/${t.id}?t=${t.access_token}`} className="flex items-center justify-between gap-4 p-4 hover:bg-slate-50">
+          <div>
+            <div className="font-semibold">#{t.id} · {t.subject}</div>
+            <div className="text-sm text-slate-500">{t.category} · {t.name} ({t.email})</div>
+          </div>
+          <TicketBadge status={t.status} />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function Disputes() {
+  const rows = all<{ id: number; reason: string; status: string; brand: string; model: string; renter: string; owner: string; created_at: string }>(
+    `SELECT d.id, d.reason, d.status, c.brand, c.model, r.name AS renter, o.name AS owner, d.created_at
+     FROM disputes d JOIN bookings b ON b.id = d.booking_id JOIN cars c ON c.id = b.car_id
+     JOIN users r ON r.id = b.renter_id JOIN users o ON o.id = c.owner_id
+     ORDER BY CASE d.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, d.updated_at DESC`,
+  );
+  if (rows.length === 0) return <div className="card p-8 text-center text-slate-500">Aucun litige.</div>;
+  return (
+    <div className="card divide-y divide-slate-100">
+      {rows.map((d) => (
+        <Link key={d.id} href={`/litiges/${d.id}`} className="flex items-center justify-between gap-4 p-4 hover:bg-slate-50">
+          <div>
+            <div className="font-semibold">#{d.id} · {d.reason}</div>
+            <div className="text-sm text-slate-500">{d.brand} {d.model} · {d.renter} (locataire) / {d.owner} (propriétaire) · ouvert le {dateFr(d.created_at.slice(0, 10))}</div>
+          </div>
+          <DisputeBadge status={d.status} />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function Outbox() {
+  const emails = all<{ id: number; to_email: string; subject: string; body: string; kind: string; status: string; error: string | null; created_at: string }>(
+    "SELECT * FROM emails ORDER BY id DESC LIMIT 100",
+  );
+  const live = !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  return (
+    <div className="space-y-3">
+      <div className={`rounded-lg border p-3 text-sm ${live ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+        {live
+          ? "Envoi réel activé : les emails partent vers les destinataires."
+          : "Mode développement : les emails ne partent pas, ils sont seulement affichés ici. Pour les envoyer vraiment, configure RESEND_API_KEY et EMAIL_FROM (voir README)."}
+      </div>
+      {emails.length === 0 && <div className="card p-8 text-center text-slate-500">Aucun email pour l&apos;instant.</div>}
+      {emails.map((e) => (
+        <details key={e.id} className="card p-4">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-600">{e.kind}</span>
+            <span className="font-semibold">{e.subject}</span>
+            <span className="text-sm text-slate-500">→ {e.to_email}</span>
+            {e.status === "failed" && <span className="rounded bg-red-100 px-1.5 text-xs text-red-700">échec</span>}
+            <span className="ml-auto text-xs text-slate-400">{new Date(e.created_at + "Z").toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+          </summary>
+          <pre className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-sans text-sm text-slate-700">{e.body}</pre>
+          {e.error && <p className="mt-2 text-xs text-red-600">{e.error}</p>}
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function Automations() {
+  const last = get<{ value: string }>("SELECT value FROM settings WHERE key = 'jobs_last_run'");
+  const info = last ? (JSON.parse(last.value) as { at: string }) : null;
+  return (
+    <div className="space-y-4">
+      <div className="card flex flex-wrap items-center justify-between gap-4 p-4">
+        <p className="text-sm text-slate-600">
+          Ces tâches tournent toutes seules toutes les 10 minutes.
+          {info && <> Dernier passage : {new Date(info.at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.</>}
+        </p>
+        <form action={runJobsNow}><button className="btn">Lancer maintenant</button></form>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {AUTOMATIONS.map((a) => (
+          <div key={a.id} className="card p-4">
+            <h3 className="font-semibold">⚙️ {a.title}</h3>
+            <p className="mt-1 text-sm text-slate-600">{a.description}</p>
+          </div>
+        ))}
+        <div className="card p-4">
+          <h3 className="font-semibold">✉️ Emails sur chaque événement</h3>
+          <p className="mt-1 text-sm text-slate-600">Inscription, demande, acceptation, refus, annulation, annonce validée ou refusée, nouveau message, litige ouvert ou mis à jour.</p>
+        </div>
+        <div className="card p-4">
+          <h3 className="font-semibold">🤖 Réponses automatiques du support</h3>
+          <p className="mt-1 text-sm text-slate-600">Chaque demande reçoit tout de suite les réponses de la FAQ qui correspondent à ses mots-clés, puis l&apos;équipe complète.</p>
+        </div>
+        <div className="card p-4">
+          <h3 className="font-semibold">🛡️ Protection des coordonnées</h3>
+          <p className="mt-1 text-sm text-slate-600">Dans la messagerie, les numéros et emails sont masqués tant que la réservation n&apos;est pas confirmée, pour éviter les locations hors plateforme.</p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { getCar, isCarAvailable } from "@/lib/cars";
 import { get, getCommissionRate, run, type Booking } from "@/lib/db";
 import { computePrice, countDays, isIsoDate, todayIso } from "@/lib/format";
+import { bookingAnswered, bookingCancelled, bookingCompleted, bookingRequested } from "@/lib/notifications";
 
 const MAX_DAYS = 60;
 
@@ -31,7 +32,7 @@ export async function createBooking(formData: FormData) {
 
   const rate = getCommissionRate();
   const { total, commission, ownerAmount } = computePrice(car.price_per_day, days, rate);
-  run(
+  const inserted = run(
     `INSERT INTO bookings (car_id, renter_id, start_date, end_date, days, price_per_day, total, commission_rate, commission, owner_amount)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     car.id,
@@ -45,6 +46,7 @@ export async function createBooking(formData: FormData) {
     commission,
     ownerAmount,
   );
+  await bookingRequested(Number(inserted.lastInsertRowid));
   redirect(`/compte?ok=${encodeURIComponent("Demande de réservation envoyée ! Le propriétaire va vous répondre.")}`);
 }
 
@@ -56,6 +58,7 @@ export async function cancelBooking(formData: FormData) {
   if (!["pending", "accepted"].includes(b.status) || b.start_date <= todayIso())
     redirect(`/compte?erreur=${encodeURIComponent("Cette réservation ne peut plus être annulée.")}`);
   run("UPDATE bookings SET status = 'cancelled' WHERE id = ?", b.id);
+  await bookingCancelled(b.id, "client");
   redirect(`/compte?ok=${encodeURIComponent("Réservation annulée.")}`);
 }
 
@@ -80,5 +83,7 @@ export async function respondToBooking(formData: FormData) {
     redirect(`/proprietaire?erreur=${encodeURIComponent("La location n'est pas encore terminée.")}#demandes`);
 
   run("UPDATE bookings SET status = ? WHERE id = ?", t.to, b.id);
+  if (decision === "complete") await bookingCompleted(b.id);
+  else await bookingAnswered(b.id);
   redirect(`/proprietaire?ok=${encodeURIComponent(t.msg)}#demandes`);
 }

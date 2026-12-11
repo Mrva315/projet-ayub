@@ -38,10 +38,37 @@ Pour repartir de zéro : arrête le site, supprime les dossiers `data/` et `uplo
 - Espace propriétaire : demandes, revenus à venir et encaissés
 - Espace admin : statistiques, validation des annonces, réservations, suspension de comptes, taux de commission
 
+## Assistance et automatisations
+
+- **Emails automatiques** à chaque événement : inscription, demande, acceptation/refus, annulation, annonce validée/refusée, nouveau message, litige.
+- **Messagerie** client ↔ propriétaire (onglet « Messages ») : les numéros et emails sont masqués tant que la réservation n'est pas confirmée.
+- **Centre d'aide** (`/aide`) : FAQ + formulaire. Chaque demande reçoit une **réponse automatique** tirée de la FAQ (mots-clés), puis la réponse de l'équipe depuis Admin → Support.
+- **Litiges** : bouton « Signaler un problème » sur une location (pendant et jusqu'à 7 jours après), avec photos, échanges et décision de l'admin (statut, explication, remboursement).
+- **Tâches automatiques** toutes les 10 minutes (`src/lib/jobs.ts`) :
+  - demande sans réponse sous 48 h → annulée, client et propriétaire prévenus ;
+  - rappel la veille du retrait ;
+  - location passée en « Terminée » le lendemain du retour ;
+  - demande de support sans nouvelles depuis 7 jours → clôturée.
+- Pour ajouter une question à la FAQ (et aux réponses automatiques) : modifier `src/lib/faq.ts`.
+
+### Envoyer de vrais emails
+
+En développement, les emails ne partent pas : ils sont visibles dans **Admin → Boîte d'envoi**.
+Pour les envoyer vraiment, crée un compte sur resend.com, vérifie ton nom de domaine, puis crée un fichier `.env.local` à la racine :
+
+```
+RESEND_API_KEY=ta_cle_resend
+EMAIL_FROM="Ayub Drive <contact@ton-domaine.fr>"
+SITE_URL=https://ton-domaine.fr
+ADMIN_EMAIL=ton-email-pour-les-alertes@exemple.fr
+```
+
+Ce fichier est ignoré par git : la clé ne sera jamais envoyée sur GitHub.
+
 ## Prochaines étapes
 
 - **Étape 2** : paiement en ligne (Stripe Connect), vérification d'identité et du permis, avis et notes
-- **Étape 3** : état des lieux avec photos, réclamations, litiges et remboursements, mise en ligne
+- **Étape 3** : état des lieux avec photos dans l'app, remboursements réels via Stripe, mise en ligne
 
 ## Technique
 

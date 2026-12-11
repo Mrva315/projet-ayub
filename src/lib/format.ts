@@ -77,6 +77,7 @@ export const BOOKING_STATUS_LABEL: Record<string, string> = {
   declined: "Refusée",
   cancelled: "Annulée",
   completed: "Terminée",
+  expired: "Expirée",
 };
 
 export const CAR_STATUS_LABEL: Record<string, string> = {

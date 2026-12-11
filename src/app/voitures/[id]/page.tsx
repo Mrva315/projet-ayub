@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { contactOwner } from "@/app/actions/messages";
 import BookingForm from "@/components/BookingForm";
 import CarImage from "@/components/CarImage";
 import { Alert } from "@/components/ui";
@@ -80,6 +81,25 @@ export default async function CarPage({ params, searchParams }: PageProps<"/voit
               <div className="text-sm text-slate-500">Membre depuis {dateFr(car.owner_since.slice(0, 10))}</div>
             </div>
           </section>
+
+          {!isOwner && (
+            <section id="contact" className="card mt-8 p-5">
+              <h2 className="text-lg font-semibold">Une question pour {car.owner_name} ?</h2>
+              <p className="mb-3 text-sm text-slate-500">Disponibilités, lieu de remise des clés, équipements… Le propriétaire reçoit votre message par email.</p>
+              {user ? (
+                <form action={contactOwner} className="space-y-3">
+                  <input type="hidden" name="carId" value={car.id} />
+                  <textarea name="body" required maxLength={2000} className="input min-h-24"
+                    placeholder="Bonjour, la voiture est-elle équipée d'un siège enfant ?" />
+                  <button className="btn-secondary">Envoyer le message</button>
+                </form>
+              ) : (
+                <Link href={`/connexion?suite=${encodeURIComponent(`/voitures/${car.id}#contact`)}`} className="btn-secondary">
+                  Se connecter pour écrire
+                </Link>
+              )}
+            </section>
+          )}
 
           {photos.length > 3 && (
             <section className="mt-8">

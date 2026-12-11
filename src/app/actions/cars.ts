@@ -4,10 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { get, run, UPLOAD_DIR, type Car } from "@/lib/db";
 import { CATEGORIES, FUELS, TRANSMISSIONS, isIsoDate } from "@/lib/format";
+import { carSubmitted } from "@/lib/notifications";
 
 const IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -113,6 +114,7 @@ export async function createCar(formData: FormData) {
   );
   const carId = Number(result.lastInsertRowid);
   await savePhotos(carId, photos.slice(0, MAX_PHOTOS));
+  await carSubmitted(carId);
   redirect(`/proprietaire/voitures/${carId}?ok=${encodeURIComponent("Annonce envoyée ! Elle sera visible après validation par notre équipe.")}`);
 }
 
@@ -147,6 +149,7 @@ export async function updateCar(formData: FormData) {
     car.id,
   );
   await savePhotos(car.id, photos);
+  if (car.status === "rejected") await carSubmitted(car.id);
   revalidatePath(base);
   redirect(`${base}?ok=${encodeURIComponent("Modifications enregistrées.")}`);
 }
@@ -162,7 +165,7 @@ export async function deletePhoto(formData: FormData) {
     run("DELETE FROM car_photos WHERE id = ?", photo.id);
     fs.rmSync(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, path.basename(photo.filename)), { force: true });
   }
-  redirect(`/proprietaire/voitures/${car.id}`);
+  refresh();
 }
 
 export async function addUnavailability(formData: FormData) {
@@ -179,5 +182,5 @@ export async function addUnavailability(formData: FormData) {
 export async function removeUnavailability(formData: FormData) {
   const car = await ownCar(formData.get("carId"));
   run("DELETE FROM unavailability WHERE id = ? AND car_id = ?", Number(formData.get("id")), car.id);
-  redirect(`/proprietaire/voitures/${car.id}#disponibilites`);
+  refresh();
 }

@@ -4,6 +4,7 @@ import CarImage from "@/components/CarImage";
 import { Alert, PageTitle, StatusBadge } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
+import { canOpenDispute } from "@/lib/disputes";
 import { dateFr, euros, todayIso } from "@/lib/format";
 
 export const metadata = { title: "Mes réservations" };
@@ -32,6 +33,10 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       <PageTitle title={`Bonjour ${user.name}`} subtitle="Retrouvez ici toutes vos réservations." />
+      <p className="-mt-3 mb-6 flex gap-4 text-sm">
+        <Link href="/litiges" className="font-semibold text-brand-600">Mes litiges</Link>
+        <Link href="/aide/demandes" className="font-semibold text-brand-600">Mes demandes au support</Link>
+      </p>
       <Alert message={sp.ok} tone="success" />
       <Alert message={sp.erreur} />
 
@@ -71,6 +76,9 @@ function BookingRow({ r, canCancel }: { r: Row; canCancel: boolean }) {
       </div>
       <div className="flex items-center gap-3">
         <span className="font-bold">{euros(r.total)}</span>
+        {canOpenDispute(r) && (
+          <Link href={`/litiges/nouveau?reservation=${r.id}`} className="btn-secondary">Signaler un problème</Link>
+        )}
         {canCancel && (
           <form action={cancelBooking}>
             <input type="hidden" name="bookingId" value={r.id} />

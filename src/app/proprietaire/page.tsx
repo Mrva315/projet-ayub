@@ -5,6 +5,7 @@ import { Alert, PageTitle, Stat, StatusBadge } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { carsOfOwner } from "@/lib/cars";
 import { all } from "@/lib/db";
+import { canOpenDispute } from "@/lib/disputes";
 import { dateFr, euros, todayIso } from "@/lib/format";
 
 export const metadata = { title: "Mes voitures" };
@@ -35,7 +36,10 @@ export default async function OwnerPage({ searchParams }: PageProps<"/proprietai
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageTitle title="Espace propriétaire" subtitle="Gérez vos voitures, vos demandes et vos revenus." />
-        <Link href="/proprietaire/voitures/nouvelle" className="btn">+ Publier une voiture</Link>
+        <div className="flex gap-3">
+          <Link href="/litiges" className="btn-secondary">Litiges</Link>
+          <Link href="/proprietaire/voitures/nouvelle" className="btn">+ Publier une voiture</Link>
+        </div>
       </div>
       <Alert message={sp.ok} tone="success" />
       <Alert message={sp.erreur} />
@@ -81,6 +85,9 @@ export default async function OwnerPage({ searchParams }: PageProps<"/proprietai
                             <Decision id={b.id} decision="accept" label="Accepter" cls="btn-success" />
                             <Decision id={b.id} decision="decline" label="Refuser" cls="btn-danger" />
                           </>
+                        )}
+                        {canOpenDispute(b) && (
+                          <Link href={`/litiges/nouveau?reservation=${b.id}`} className="btn-secondary whitespace-nowrap">Signaler</Link>
                         )}
                         {b.status === "accepted" && b.end_date <= today && (
                           <Decision id={b.id} decision="complete" label="Terminer" cls="btn-secondary" />

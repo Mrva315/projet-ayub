@@ -1,0 +1,186 @@
+import { get } from "./db";
+import { emailAdmins, link, sendEmail } from "./email";
+import { dateFr, euros } from "./format";
+import { SITE_NAME } from "./site";
+
+/*
+ * Tous les emails automatiques de la plateforme, au même endroit.
+ * Chaque fonction récupère ce dont elle a besoin et envoie le(s) email(s).
+ */
+
+type BookingInfo = {
+  id: number; start_date: string; end_date: string; days: number; total: number;
+  commission: number; owner_amount: number; status: string; car_id: number;
+  brand: string; model: string; city: string;
+  renter_name: string; renter_email: string; owner_name: string; owner_email: string;
+};
+
+export function bookingInfo(id: number) {
+  return get<BookingInfo>(
+    `SELECT b.id, b.start_date, b.end_date, b.days, b.total, b.commission, b.owner_amount, b.status, c.id AS car_id,
+            c.brand, c.model, c.city, r.name AS renter_name, r.email AS renter_email,
+            o.name AS owner_name, o.email AS owner_email
+     FROM bookings b JOIN cars c ON c.id = b.car_id
+     JOIN users r ON r.id = b.renter_id JOIN users o ON o.id = c.owner_id WHERE b.id = ?`,
+    id,
+  );
+}
+
+const carName = (b: { brand: string; model: string }) => `${b.brand} ${b.model}`;
+const period = (b: { start_date: string; end_date: string; days: number }) =>
+  `du ${dateFr(b.start_date)} au ${dateFr(b.end_date)} (${b.days} jour${b.days > 1 ? "s" : ""})`;
+
+export async function welcome(name: string, email: string) {
+  await sendEmail(email, `Bienvenue sur ${SITE_NAME} !`, `Bonjour ${name},
+
+Votre compte est créé. Vous pouvez dès maintenant :
+• louer une voiture près de chez vous : ${link("/recherche")}
+• proposer votre voiture et gagner de l'argent : ${link("/proprietaire/voitures/nouvelle")}
+
+Une question ? Notre centre d'aide est là : ${link("/aide")}`, "bienvenue");
+}
+
+export async function bookingRequested(bookingId: number) {
+  const b = bookingInfo(bookingId);
+  if (!b) return;
+  await sendEmail(b.renter_email, `Demande envoyée : ${carName(b)}`, `Bonjour ${b.renter_name},
+
+Votre demande de réservation pour la ${carName(b)} à ${b.city} ${period(b)} a bien été envoyée à ${b.owner_name}.
+Montant : ${euros(b.total)}.
+
+Le propriétaire a 48 h pour répondre. Sans réponse, la demande sera automatiquement annulée et vous serez prévenu.
+Suivre ma réservation : ${link("/compte")}`, "reservation");
+  await sendEmail(b.owner_email, `Nouvelle demande pour votre ${carName(b)}`, `Bonjour ${b.owner_name},
+
+${b.renter_name} souhaite louer votre ${carName(b)} ${period(b)}.
+Vous recevrez ${euros(b.owner_amount)} (commission ${SITE_NAME} déduite : ${euros(b.commission)}).
+
+Répondez dans les 48 h, sinon la demande expirera : ${link("/proprietaire#demandes")}`, "reservation");
+}
+
+export async function bookingAnswered(bookingId: number) {
+  const b = bookingInfo(bookingId);
+  if (!b) return;
+  if (b.status === "accepted") {
+    await sendEmail(b.renter_email, `Réservation confirmée : ${carName(b)} 🎉`, `Bonjour ${b.renter_name},
+
+Bonne nouvelle : ${b.owner_name} a accepté votre réservation de la ${carName(b)} ${period(b)}.
+
+Avant le départ :
+• prévoyez votre permis de conduire et une pièce d'identité ;
+• faites l'état des lieux avec le propriétaire au moment de la remise des clés.
+
+Vous pouvez écrire au propriétaire depuis vos messages : ${link("/messages")}`, "reservation");
+  } else if (b.status === "declined") {
+    await sendEmail(b.renter_email, `Demande non acceptée : ${carName(b)}`, `Bonjour ${b.renter_name},
+
+${b.owner_name} n'est malheureusement pas disponible pour votre demande ${period(b)}.
+D'autres voitures sont sûrement libres à ces dates : ${link(`/recherche?ville=${encodeURIComponent(b.city)}&debut=${b.start_date}&fin=${b.end_date}`)}`, "reservation");
+  }
+}
+
+export async function bookingCancelled(bookingId: number, by: "client" | "admin") {
+  const b = bookingInfo(bookingId);
+  if (!b) return;
+  const who = by === "client" ? b.renter_name : `l'équipe ${SITE_NAME}`;
+  await sendEmail(b.owner_email, `Réservation annulée : ${carName(b)}`, `Bonjour ${b.owner_name},
+
+La réservation de votre ${carName(b)} ${period(b)} a été annulée par ${who}.
+Ces dates sont de nouveau disponibles.`, "reservation");
+  if (by === "admin") {
+    await sendEmail(b.renter_email, `Réservation annulée : ${carName(b)}`, `Bonjour ${b.renter_name},
+
+Votre réservation de la ${carName(b)} ${period(b)} a été annulée par notre équipe.
+Pour toute question, répondez via le centre d'aide : ${link("/aide")}`, "reservation");
+  }
+}
+
+export async function bookingExpired(bookingId: number) {
+  const b = bookingInfo(bookingId);
+  if (!b) return;
+  await sendEmail(b.renter_email, `Demande expirée : ${carName(b)}`, `Bonjour ${b.renter_name},
+
+Le propriétaire n'a pas répondu à votre demande dans les 48 h : elle a été annulée automatiquement.
+Aucun montant ne vous sera demandé. Trouvez une autre voiture : ${link(`/recherche?ville=${encodeURIComponent(b.city)}&debut=${b.start_date}&fin=${b.end_date}`)}`, "automatique");
+  await sendEmail(b.owner_email, `Demande expirée : ${carName(b)}`, `Bonjour ${b.owner_name},
+
+Vous n'avez pas répondu sous 48 h à la demande de ${b.renter_name} ${period(b)} : elle a expiré.
+Pensez à répondre rapidement aux demandes, c'est important pour la confiance des locataires.`, "automatique");
+}
+
+export async function bookingReminder(bookingId: number) {
+  const b = bookingInfo(bookingId);
+  if (!b) return;
+  await sendEmail(b.renter_email, `Rappel : votre location commence demain`, `Bonjour ${b.renter_name},
+
+Votre location de la ${carName(b)} à ${b.city} commence demain (${dateFr(b.start_date)}).
+N'oubliez pas votre permis et une pièce d'identité, et faites l'état des lieux avec ${b.owner_name} à la remise des clés.
+Contacter le propriétaire : ${link("/messages")}`, "automatique");
+  await sendEmail(b.owner_email, `Rappel : location de votre ${carName(b)} demain`, `Bonjour ${b.owner_name},
+
+${b.renter_name} récupère votre ${carName(b)} demain (${dateFr(b.start_date)}).
+Pensez à vérifier son permis et à faire l'état des lieux (photos, kilométrage, carburant) avant de remettre les clés.`, "automatique");
+}
+
+export async function bookingCompleted(bookingId: number) {
+  const b = bookingInfo(bookingId);
+  if (!b) return;
+  await sendEmail(b.renter_email, `Merci pour votre location !`, `Bonjour ${b.renter_name},
+
+Votre location de la ${carName(b)} est terminée. Merci d'avoir choisi ${SITE_NAME} !
+Un problème pendant la location ? Vous pouvez ouvrir un litige sous 7 jours depuis vos réservations : ${link("/compte")}`, "automatique");
+  await sendEmail(b.owner_email, `Location terminée : ${euros(b.owner_amount)} pour vous`, `Bonjour ${b.owner_name},
+
+La location de votre ${carName(b)} par ${b.renter_name} est terminée.
+Montant qui vous revient : ${euros(b.owner_amount)}.
+Un dégât ou un problème ? Ouvrez un litige sous 7 jours : ${link("/proprietaire#demandes")}`, "automatique");
+}
+
+export async function carSubmitted(carId: number) {
+  const c = get<{ brand: string; model: string; city: string; owner: string }>(
+    "SELECT c.brand, c.model, c.city, u.name AS owner FROM cars c JOIN users u ON u.id = c.owner_id WHERE c.id = ?", carId);
+  if (!c) return;
+  await emailAdmins(`Annonce à valider : ${carName(c)}`, `${c.owner} a publié une ${carName(c)} à ${c.city}.
+À valider ici : ${link("/admin?onglet=annonces")}`, "admin");
+}
+
+export async function carModerated(carId: number) {
+  const c = get<{ id: number; brand: string; model: string; status: string; owner: string; email: string }>(
+    "SELECT c.id, c.brand, c.model, c.status, u.name AS owner, u.email FROM cars c JOIN users u ON u.id = c.owner_id WHERE c.id = ?", carId);
+  if (!c) return;
+  if (c.status === "approved") {
+    await sendEmail(c.email, `Votre ${carName(c)} est en ligne !`, `Bonjour ${c.owner},
+
+Votre annonce a été validée : elle est maintenant visible par tous les locataires.
+Voir l'annonce : ${link(`/voitures/${c.id}`)}
+Astuce : ajoutez plusieurs photos et répondez vite aux demandes pour être plus réservé.`, "annonce");
+  } else {
+    await sendEmail(c.email, `Votre annonce ${carName(c)} doit être corrigée`, `Bonjour ${c.owner},
+
+Votre annonce n'a pas pu être validée (photos manquantes, informations incomplètes ou prix incohérent).
+Corrigez-la puis enregistrez-la : elle repassera automatiquement en validation.
+${link(`/proprietaire/voitures/${c.id}`)}`, "annonce");
+  }
+}
+
+export async function newMessage(conversationId: number, senderId: number, body: string) {
+  const c = get<{ client_id: number; owner_id: number; brand: string; model: string;
+    client_name: string; client_email: string; owner_name: string; owner_email: string }>(
+    `SELECT cv.client_id, cv.owner_id, c.brand, c.model, cl.name AS client_name, cl.email AS client_email,
+            o.name AS owner_name, o.email AS owner_email
+     FROM conversations cv JOIN cars c ON c.id = cv.car_id
+     JOIN users cl ON cl.id = cv.client_id JOIN users o ON o.id = cv.owner_id WHERE cv.id = ?`, conversationId);
+  if (!c) return;
+  const toOwner = senderId === c.client_id;
+  const [toName, toEmail, fromName] = toOwner
+    ? [c.owner_name, c.owner_email, c.client_name]
+    : [c.client_name, c.client_email, c.owner_name];
+  const excerpt = body.length > 300 ? body.slice(0, 300) + "…" : body;
+  await sendEmail(toEmail, `Nouveau message de ${fromName} (${carName(c)})`, `Bonjour ${toName},
+
+${fromName} vous a écrit à propos de la ${carName(c)} :
+
+« ${excerpt} »
+
+Répondre : ${link(`/messages/${conversationId}`)}`, "message");
+}

@@ -1,4 +1,5 @@
 import { BOOKING_STATUS_LABEL, CAR_STATUS_LABEL } from "@/lib/format";
+import { TICKET_STATUS_LABEL } from "@/lib/support";
 
 export function Alert({
   message,
@@ -24,6 +25,7 @@ const TONES: Record<string, string> = {
   declined: "bg-red-100 text-red-700",
   rejected: "bg-red-100 text-red-700",
   cancelled: "bg-slate-100 text-slate-500",
+  expired: "bg-slate-100 text-slate-500",
 };
 
 export function StatusBadge({ status, kind }: { status: string; kind: "booking" | "car" }) {
@@ -50,5 +52,31 @@ export function Stat({ label, value }: { label: string; value: string | number }
       <div className="text-sm text-slate-500">{label}</div>
       <div className="mt-1 text-2xl font-bold text-slate-900">{value}</div>
     </div>
+  );
+}
+
+export function TicketBadge({ status }: { status: string }) {
+  const tone = status === "open" ? "bg-amber-100 text-amber-800" : status === "answered" ? "bg-brand-100 text-brand-700" : "bg-emerald-100 text-emerald-800";
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${tone}`}>{TICKET_STATUS_LABEL[status] ?? status}</span>;
+}
+
+const DISPUTE_TONES: Record<string, string> = {
+  open: "bg-red-100 text-red-700",
+  in_progress: "bg-amber-100 text-amber-800",
+  resolved: "bg-emerald-100 text-emerald-800",
+  rejected: "bg-slate-200 text-slate-600",
+};
+const DISPUTE_LABELS: Record<string, string> = {
+  open: "Ouvert",
+  in_progress: "En cours d'examen",
+  resolved: "Résolu",
+  rejected: "Clôturé sans suite",
+};
+
+export function DisputeBadge({ status }: { status: string }) {
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${DISPUTE_TONES[status] ?? "bg-slate-100"}`}>
+      {DISPUTE_LABELS[status] ?? status}
+    </span>
   );
 }

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { get, run } from "@/lib/db";
+import { bookingCancelled, carModerated } from "@/lib/notifications";
 
 const back = (tab: string, msg: string) =>
   redirect(`/admin?onglet=${tab}&ok=${encodeURIComponent(msg)}`);
@@ -14,6 +15,7 @@ export async function moderateCar(formData: FormData) {
   const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : null;
   if (!status) redirect("/admin");
   run("UPDATE cars SET status = ? WHERE id = ?", status, id);
+  await carModerated(id);
   back("annonces", status === "approved" ? "Annonce validée et mise en ligne." : "Annonce refusée.");
 }
 
@@ -45,6 +47,14 @@ export async function adminCancelBooking(formData: FormData) {
   const b = get<{ status: string }>("SELECT status FROM bookings WHERE id = ?", id);
   if (b && ["pending", "accepted"].includes(b.status)) {
     run("UPDATE bookings SET status = 'cancelled' WHERE id = ?", id);
+    await bookingCancelled(id, "admin");
   }
   back("reservations", "Réservation annulée.");
+}
+
+export async function runJobsNow() {
+  await requireAdmin();
+  const { runJobs } = await import("@/lib/jobs");
+  const r = await runJobs();
+  back("automatisations", `Tâches lancées : ${r.expiration} demande(s) expirée(s), ${r.rappel} rappel(s), ${r.fin} location(s) terminée(s), ${r.support} demande(s) clôturée(s).`);
 }
