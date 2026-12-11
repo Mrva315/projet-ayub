@@ -2,7 +2,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { confirmInspection, submitInspection } from "@/app/actions/inspections";
+import { submitReview } from "@/app/actions/reviews";
+import ReviewList from "@/components/ReviewList";
+import { StarInput } from "@/components/Stars";
 import SubmitButton from "@/components/SubmitButton";
+import { REVIEW_WINDOW_DAYS, canReview, type ReviewRow } from "@/lib/reviews";
 import { Alert, StatusBadge } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { all, get } from "@/lib/db";
@@ -40,6 +44,11 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const media = all<{ inspection_id: number; filename: string; media_type: string }>(
     `SELECT m.inspection_id, m.filename, m.media_type FROM inspection_media m
      JOIN inspections i ON i.id = m.inspection_id WHERE i.booking_id = ? ORDER BY m.id`, b.id);
+  const reviews = all<ReviewRow>(
+    `SELECT r.id, r.rating, r.comment, r.created_at, r.direction, r.author_id, u.name AS author_name, u.avatar AS author_avatar
+     FROM reviews r JOIN users u ON u.id = r.author_id WHERE r.booking_id = ? AND r.hidden = 0 ORDER BY r.id`, b.id);
+  const myReview = reviews.find((r) => r.author_id === user.id)
+    ?? get("SELECT id FROM reviews WHERE booking_id = ? AND author_id = ?", b.id, user.id);
   const dispute = get<{ id: number }>("SELECT id FROM disputes WHERE booking_id = ? ORDER BY id DESC LIMIT 1", b.id);
 
   return (
@@ -164,6 +173,34 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
           </section>
         );
       })}
+
+      {(b.status === "completed" || reviews.length > 0) && (
+        <section id="avis" className="card mt-6 p-6">
+          <h2 className="text-lg font-semibold">Avis</h2>
+          {reviews.length > 0 && (
+            <div className="mt-4">
+              <ReviewList reviews={reviews} empty="" />
+            </div>
+          )}
+          {(isOwner || isRenter) && !myReview && canReview(b) && (
+            <form action={submitReview} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
+              <input type="hidden" name="bookingId" value={b.id} />
+              <p className="font-medium">
+                {isRenter ? `Comment s'est passée la location avec ${b.owner_name} ?` : `Comment s'est passée la location avec ${b.renter_name} ?`}
+              </p>
+              <p className="text-sm text-slate-500">
+                {isRenter ? "État de la voiture, accueil, ponctualité, conformité à l'annonce…" : "Ponctualité, soin apporté à la voiture, communication…"}
+              </p>
+              <StarInput />
+              <textarea name="comment" maxLength={1500} className="input min-h-24" placeholder="Votre commentaire (visible publiquement)" />
+              <button className="btn">Publier mon avis</button>
+            </form>
+          )}
+          {(isOwner || isRenter) && !myReview && !canReview(b) && b.status === "completed" && reviews.length === 0 && (
+            <p className="mt-2 text-sm text-slate-500">Le délai pour laisser un avis ({REVIEW_WINDOW_DAYS} jours après la location) est dépassé.</p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

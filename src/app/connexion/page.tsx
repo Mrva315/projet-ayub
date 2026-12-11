@@ -24,7 +24,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/connexion"
             <input className="input" id="email" name="email" type="email" required autoComplete="email" />
           </div>
           <div>
-            <label className="label" htmlFor="password">Mot de passe</label>
+            <div className="flex items-baseline justify-between">
+              <label className="label" htmlFor="password">Mot de passe</label>
+              <Link href="/mot-de-passe-oublie" className="text-xs font-semibold text-brand-600">Mot de passe oublié ?</Link>
+            </div>
             <input className="input" id="password" name="password" type="password" required autoComplete="current-password" />
           </div>
           <button className="btn w-full">Se connecter</button>

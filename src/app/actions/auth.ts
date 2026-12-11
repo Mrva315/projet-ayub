@@ -55,11 +55,13 @@ export async function register(formData: FormData) {
       "Le mot de passe doit faire au moins 8 caractères.",
       next,
     );
+  if (formData.get("terms") !== "on")
+    return back("/inscription", "Vous devez accepter les conditions générales.", next);
   if (get("SELECT id FROM users WHERE email = ?", email))
     return back("/inscription", "Un compte existe déjà avec cet email.", next);
 
   const result = run(
-    "INSERT INTO users (email, password_hash, name, city) VALUES (?, ?, ?, ?)",
+    "INSERT INTO users (email, password_hash, name, city, accepted_terms_at) VALUES (?, ?, ?, ?, datetime('now'))",
     email,
     hashPassword(password),
     name,

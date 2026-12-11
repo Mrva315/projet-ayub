@@ -5,14 +5,15 @@ import { listCities, searchCars } from "@/lib/cars";
 import { getCommissionRate } from "@/lib/db";
 import { SITE_NAME } from "@/lib/site";
 
-export default function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const sp = await searchParams;
   const cars = searchCars({ sort: "recent" }).slice(0, 6);
   const cities = listCities();
   const rate = Math.round(getCommissionRate() * 100);
 
   return (
     <>
-      <section className="bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 px-4 pt-16 pb-20 text-white">
+      <section className="bg-violet-anime px-4 pt-16 pb-20 text-white">
         <div className="mx-auto max-w-6xl">
           <h1 className="max-w-2xl text-4xl font-extrabold leading-tight sm:text-5xl">
             Louez la voiture d&apos;un particulier, près de chez vous.
@@ -20,6 +21,9 @@ export default function Home() {
           <p className="mt-4 max-w-xl text-lg text-brand-100">
             Moins cher qu&apos;une agence, réservation en ligne, propriétaires vérifiés.
           </p>
+          {sp.compte === "supprime" && (
+            <p className="mt-6 inline-block rounded-lg bg-white/15 px-4 py-2 text-sm">Votre compte a bien été supprimé. À bientôt peut-être !</p>
+          )}
           <div className="mt-8 max-w-4xl text-slate-900">
             <SearchBar />
           </div>
@@ -52,8 +56,8 @@ export default function Home() {
             <ol className="mt-4 space-y-3 text-slate-600">
               <li><strong className="text-slate-900">1. Cherchez</strong> une voiture par ville et par dates.</li>
               <li><strong className="text-slate-900">2. Réservez</strong> en ligne, le propriétaire confirme.</li>
-              <li><strong className="text-slate-900">3. Récupérez les clés</strong> après un état des lieux.</li>
-              <li><strong className="text-slate-900">4. Rendez la voiture</strong>, et laissez un avis.</li>
+              <li><strong className="text-slate-900">3. Récupérez les clés</strong> après l&apos;état des lieux en photos et vidéos, que vous confirmez en ligne.</li>
+              <li><strong className="text-slate-900">4. Rendez la voiture</strong>, et laissez un avis ⭐</li>
             </ol>
           </div>
           <div className="card bg-brand-50 p-6">

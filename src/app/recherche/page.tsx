@@ -34,7 +34,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/recherche
     maxPrice: Number(prixMax) > 0 ? Math.round(Number(prixMax) * 100) : undefined,
     brand: marque || undefined,
     category: categorie || undefined,
-    sort: tri === "prix" || tri === "prix-desc" ? tri : "recent",
+    sort: tri === "prix" || tri === "prix-desc" || tri === "note" ? tri : "recent",
   };
   const cars = searchCars(filters);
   const brands = listBrands();
@@ -75,6 +75,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/recherche
                 <option value="">Plus récentes</option>
                 <option value="prix">Prix croissant</option>
                 <option value="prix-desc">Prix décroissant</option>
+                <option value="note">Mieux notées</option>
               </select>
             </div>
             <button className="btn w-full">Appliquer</button>

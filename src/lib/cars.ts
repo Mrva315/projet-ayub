@@ -1,6 +1,7 @@
 import "server-only";
 import { all, get, type Car } from "./db";
 import type { CarListItem } from "@/components/CarCard";
+import { CAR_RATING_SQL } from "./reviews";
 
 const FIRST_PHOTO = `(SELECT filename FROM car_photos p WHERE p.car_id = c.id ORDER BY p.id LIMIT 1) AS photo`;
 
@@ -11,7 +12,7 @@ export type SearchFilters = {
   maxPrice?: number; // en centimes
   brand?: string;
   category?: string;
-  sort?: "prix" | "prix-desc" | "recent";
+  sort?: "prix" | "prix-desc" | "recent" | "note";
 };
 
 /**
@@ -55,10 +56,12 @@ export function searchCars(f: SearchFilters): CarListItem[] {
       ? "c.price_per_day ASC"
       : f.sort === "prix-desc"
         ? "c.price_per_day DESC"
-        : "c.created_at DESC, c.id DESC";
+        : f.sort === "note"
+          ? "rating IS NULL, rating DESC, reviews_count DESC"
+          : "c.created_at DESC, c.id DESC";
 
   return all<CarListItem>(
-    `SELECT c.*, ${FIRST_PHOTO}
+    `SELECT c.*, ${FIRST_PHOTO}, ${CAR_RATING_SQL}
      FROM cars c JOIN users owner ON owner.id = c.owner_id
      WHERE ${where.join(" AND ")}
      ORDER BY ${order}`,
@@ -79,8 +82,8 @@ export function isCarAvailable(carId: number, start: string, end: string): boole
 }
 
 export function getCar(id: number) {
-  return get<Car & { owner_name: string; owner_since: string; owner_suspended: number }>(
-    `SELECT c.*, u.name AS owner_name, u.created_at AS owner_since, u.suspended AS owner_suspended
+  return get<Car & { owner_name: string; owner_since: string; owner_suspended: number; owner_avatar: string | null }>(
+    `SELECT c.*, u.name AS owner_name, u.created_at AS owner_since, u.suspended AS owner_suspended, u.avatar AS owner_avatar
      FROM cars c JOIN users u ON u.id = c.owner_id WHERE c.id = ?`,
     id,
   );
@@ -123,7 +126,7 @@ export function listCities(): string[] {
 
 export function carsOfOwner(ownerId: number) {
   return all<CarListItem & { status: string; bookings_count: number }>(
-    `SELECT c.*, ${FIRST_PHOTO},
+    `SELECT c.*, ${FIRST_PHOTO}, ${CAR_RATING_SQL},
        (SELECT COUNT(*) FROM bookings b WHERE b.car_id = c.id) AS bookings_count
      FROM cars c WHERE c.owner_id = ? ORDER BY c.id DESC`,
     ownerId,

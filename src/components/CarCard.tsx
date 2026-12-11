@@ -1,6 +1,7 @@
 import Link from "next/link";
 import CarImage from "./CarImage";
 import { euros } from "@/lib/format";
+import { RatingSummary } from "./Stars";
 
 export type CarListItem = {
   id: number;
@@ -15,6 +16,7 @@ export type CarListItem = {
   fuel: string;
   photo: string | null;
   rating?: number | null;
+  reviews_count?: number;
 };
 
 export default function CarCard({ car, query = "" }: { car: CarListItem; query?: string }) {
@@ -48,9 +50,12 @@ export default function CarCard({ car, query = "" }: { car: CarListItem; query?:
         <p className="mt-2 text-xs text-slate-500">
           {car.seats} places · {car.transmission} · {car.fuel}
         </p>
-        <p className="mt-3 text-lg font-bold text-slate-900">
-          {euros(car.price_per_day)} <span className="text-sm font-normal text-slate-500">/ jour</span>
-        </p>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="text-lg font-bold text-slate-900">
+            {euros(car.price_per_day)} <span className="text-sm font-normal text-slate-500">/ jour</span>
+          </p>
+          <RatingSummary avg={car.rating ?? null} count={car.reviews_count ?? 0} />
+        </div>
       </div>
     </Link>
   );

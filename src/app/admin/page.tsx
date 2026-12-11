@@ -3,6 +3,8 @@ import { adminCancelBooking, moderateCar, runJobsNow, setCommission, toggleSuspe
 import CarImage from "@/components/CarImage";
 import { Alert, DisputeBadge, PageTitle, Stat, StatusBadge, TicketBadge } from "@/components/ui";
 import { AUTOMATIONS } from "@/lib/jobs";
+import { toggleReviewHidden } from "@/app/actions/reviews";
+import { Stars } from "@/components/Stars";
 import { requireAdmin } from "@/lib/auth";
 import { all, get, getCommissionRate } from "@/lib/db";
 import { dateFr, euros } from "@/lib/format";
@@ -16,6 +18,7 @@ const TABS = [
   ["utilisateurs", "Utilisateurs"],
   ["support", "Support"],
   ["litiges", "Litiges"],
+  ["avis", "Avis"],
   ["emails", "Boîte d'envoi"],
   ["automatisations", "Automatisations"],
   ["commissions", "Commissions"],
@@ -46,6 +49,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {tab === "commissions" && <Commissions />}
       {tab === "support" && <Support />}
       {tab === "litiges" && <Disputes />}
+      {tab === "avis" && <Reviews />}
       {tab === "emails" && <Outbox />}
       {tab === "automatisations" && <Automations />}
     </div>
@@ -332,6 +336,39 @@ function Automations() {
           <p className="mt-1 text-sm text-slate-600">Dans la messagerie, les numéros et emails sont masqués tant que la réservation n&apos;est pas confirmée, pour éviter les locations hors plateforme.</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function Reviews() {
+  const rows = all<{ id: number; rating: number; comment: string; hidden: number; direction: string;
+    author: string; target: string; created_at: string; booking_id: number }>(
+    `SELECT r.id, r.rating, r.comment, r.hidden, r.direction, a.name AS author, t.name AS target, r.created_at, r.booking_id
+     FROM reviews r JOIN users a ON a.id = r.author_id JOIN users t ON t.id = r.target_id ORDER BY r.id DESC LIMIT 200`,
+  );
+  if (rows.length === 0) return <div className="card p-8 text-center text-slate-500">Aucun avis pour l&apos;instant.</div>;
+  return (
+    <div className="card divide-y divide-slate-100">
+      {rows.map((r) => (
+        <div key={r.id} className={`flex flex-col gap-2 p-4 sm:flex-row sm:items-start ${r.hidden ? "opacity-50" : ""}`}>
+          <div className="flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Stars rating={r.rating} size="text-sm" />
+              <span className="font-semibold">{r.author}</span> → <span>{r.target}</span>
+              <span className="text-slate-400">({r.direction === "renter_to_owner" ? "locataire → propriétaire" : "propriétaire → locataire"})</span>
+              {r.hidden ? <span className="rounded bg-slate-200 px-1.5 text-xs">masqué</span> : null}
+            </div>
+            {r.comment && <p className="mt-1 text-sm text-slate-700">{r.comment}</p>}
+          </div>
+          <div className="flex gap-2">
+            <Link href={`/reservations/${r.booking_id}`} className="btn-secondary">Réservation</Link>
+            <form action={toggleReviewHidden}>
+              <input type="hidden" name="reviewId" value={r.id} />
+              <button className={r.hidden ? "btn-secondary" : "btn-danger"}>{r.hidden ? "Réafficher" : "Masquer"}</button>
+            </form>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

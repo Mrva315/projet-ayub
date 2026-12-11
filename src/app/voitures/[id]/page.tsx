@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contactOwner } from "@/app/actions/messages";
+import Avatar from "@/components/Avatar";
 import BookingForm from "@/components/BookingForm";
+import ReviewList from "@/components/ReviewList";
+import { RatingSummary, Stars } from "@/components/Stars";
+import { carRating, carReviews, userRating } from "@/lib/reviews";
 import CarImage from "@/components/CarImage";
 import { Alert } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
@@ -26,6 +30,9 @@ export default async function CarPage({ params, searchParams }: PageProps<"/voit
   if (!car || !canSee) notFound();
 
   const photos = getCarPhotos(car.id);
+  const rating = carRating(car.id);
+  const ownerRating = userRating(car.owner_id);
+  const reviews = carReviews(car.id);
   const busy = getBusyPeriods(car.id, todayIso());
   const debut = one(sp.debut);
   const fin = one(sp.fin);
@@ -49,7 +56,9 @@ export default async function CarPage({ params, searchParams }: PageProps<"/voit
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
           <h1 className="text-3xl font-bold">{car.brand} {car.model} <span className="font-normal text-slate-400">{car.year}</span></h1>
-          <p className="mt-1 text-slate-500">{car.city} · {car.category}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-slate-500">
+            {car.city} · {car.category} · <RatingSummary avg={rating.avg} count={rating.count} />
+          </p>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
@@ -72,14 +81,21 @@ export default async function CarPage({ params, searchParams }: PageProps<"/voit
             </section>
           )}
 
-          <section className="mt-8 flex items-center gap-4">
-            <div className="grid h-12 w-12 place-items-center rounded-full bg-brand-100 text-lg font-bold text-brand-700">
-              {car.owner_name.charAt(0)}
-            </div>
+          <Link href={`/profil/${car.owner_id}`} className="mt-8 flex items-center gap-4 rounded-2xl p-2 -m-2 hover:bg-white">
+            <Avatar name={car.owner_name} photo={car.owner_avatar} />
             <div>
               <div className="font-semibold">Proposée par {car.owner_name}</div>
-              <div className="text-sm text-slate-500">Membre depuis {dateFr(car.owner_since.slice(0, 10))}</div>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                Membre depuis {dateFr(car.owner_since.slice(0, 10))} · <RatingSummary avg={ownerRating.avg} count={ownerRating.count} />
+              </div>
             </div>
+          </Link>
+
+          <section id="avis" className="mt-10">
+            <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold">
+              Avis des locataires {rating.count > 0 && rating.avg != null && <Stars rating={rating.avg} />}
+            </h2>
+            <ReviewList reviews={reviews} empty="Pas encore d'avis sur cette voiture. Soyez le premier à la louer !" />
           </section>
 
           {!isOwner && (

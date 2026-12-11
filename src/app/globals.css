@@ -3,15 +3,61 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-brand-50: #eef6ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-500: #2f6fed;
-  --color-brand-600: #1f57cf;
-  --color-brand-700: #1a46a6;
+  --color-brand-50: #f5f0ff;
+  --color-brand-100: #ebe0ff;
+  --color-brand-500: #8b3dff;
+  --color-brand-600: #7425e6;
+  --color-brand-700: #5b17b8;
+}
+
+/* Dégradé violet linéaire animé : les couleurs glissent en continu */
+@keyframes violet-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.bg-violet-anime {
+  background-image: linear-gradient(110deg, #2e0a5e, #5b17b8, #8b3dff, #c45cff, #7425e6, #3b0f7a);
+  background-size: 300% 300%;
+  animation: violet-flow 12s ease-in-out infinite;
+}
+
+.text-violet-anime {
+  background-image: linear-gradient(90deg, #5b17b8, #a855f7, #d946ef, #7425e6, #5b17b8);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: violet-flow 8s linear infinite;
+}
+
+/* Étoiles cliquables : la note choisie et celles d'avant s'allument */
+.star-input label:hover,
+.star-input label:hover ~ label,
+.star-input label:has(:checked),
+.star-input label:has(:checked) ~ label {
+  color: #fbbf24;
+}
+.star-input label:has(:focus-visible) {
+  outline: 2px solid #8b3dff;
+  border-radius: 4px;
+}
+
+/* Pages légales */
+.legal h2 { font-size: 1.15rem; font-weight: 700; margin: 1.75rem 0 0.5rem; color: #1e1b2e; }
+.legal h2:first-child { margin-top: 0; }
+.legal p, .legal li { font-size: 0.95rem; line-height: 1.65; color: #374151; }
+.legal p + p { margin-top: 0.6rem; }
+.legal ul { list-style: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+
+/* Respecte les personnes qui désactivent les animations dans leur système */
+@media (prefers-reduced-motion: reduce) {
+  .bg-violet-anime, .text-violet-anime, .btn { animation: none; }
 }
 
 body {
-  background: #f7f8fa;
+  background: #f8f6fc;
   color: #14171f;
 }
 
@@ -24,7 +70,10 @@ body {
     @apply mb-1 block text-sm font-medium text-slate-700;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-500/30 transition hover:shadow-md hover:shadow-brand-500/40 disabled:opacity-50;
+    background-image: linear-gradient(110deg, #5b17b8, #8b3dff, #b44dff, #7425e6);
+    background-size: 250% 100%;
+    animation: violet-flow 6s ease-in-out infinite;
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50;

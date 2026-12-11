@@ -37,6 +37,13 @@ export default async function RegisterPage({ searchParams }: PageProps<"/inscrip
             <label className="label" htmlFor="password">Mot de passe (8 caractères min.)</label>
             <input className="input" id="password" name="password" type="password" minLength={8} required autoComplete="new-password" />
           </div>
+          <label className="flex items-start gap-2 text-sm text-slate-600">
+            <input type="checkbox" name="terms" required className="mt-1 accent-brand-600" />
+            <span>
+              J&apos;ai lu et j&apos;accepte les <Link href="/cgu" target="_blank" className="font-semibold text-brand-600">conditions générales</Link> et la{" "}
+              <Link href="/confidentialite" target="_blank" className="font-semibold text-brand-600">politique de confidentialité</Link>.
+            </span>
+          </label>
           <button className="btn w-full">Créer mon compte</button>
         </form>
         <p className="mt-6 text-center text-sm text-slate-500">

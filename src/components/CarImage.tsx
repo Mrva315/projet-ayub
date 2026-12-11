@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 const COLORS: Record<string, string> = {
-  Citadine: "#2f6fed",
+  Citadine: "#7425e6",
   Compacte: "#0f9d8a",
   Berline: "#3b3f4a",
   SUV: "#b45309",
@@ -32,7 +32,7 @@ export default function CarImage({
       />
     );
   }
-  const color = COLORS[category] ?? "#2f6fed";
+  const color = COLORS[category] ?? "#7425e6";
   return (
     <div
       className={`grid h-full w-full place-items-center ${className}`}

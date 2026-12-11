@@ -20,6 +20,9 @@ export type User = {
   city: string | null;
   suspended: number;
   created_at: string;
+  avatar: string | null;
+  bio: string;
+  phone: string | null;
 };
 
 export type CarStatus = "pending" | "approved" | "rejected";
@@ -221,6 +224,29 @@ CREATE TABLE IF NOT EXISTS inspection_media (
   filename TEXT NOT NULL,
   media_type TEXT NOT NULL
 );
+
+-- Avis et notes (le locataire note la voiture/le propriétaire, et inversement)
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  car_id INTEGER REFERENCES cars(id) ON DELETE SET NULL,
+  direction TEXT NOT NULL,
+  rating INTEGER NOT NULL,
+  comment TEXT NOT NULL DEFAULT '',
+  hidden INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (booking_id, author_id)
+);
+
+-- Liens « mot de passe oublié » (valables 1 heure, une seule fois)
+CREATE TABLE IF NOT EXISTS password_resets (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0
+);
 `;
 
 /** Colonnes ajoutées après la première version (bases déjà créées). */
@@ -228,6 +254,11 @@ function migrate(db: DatabaseSync) {
   const cols = (db.prepare("PRAGMA table_info(bookings)").all() as { name: string }[]).map((c) => c.name);
   if (!cols.includes("reminder_sent")) db.exec("ALTER TABLE bookings ADD COLUMN reminder_sent INTEGER NOT NULL DEFAULT 0");
   if (!cols.includes("review_requested")) db.exec("ALTER TABLE bookings ADD COLUMN review_requested INTEGER NOT NULL DEFAULT 0");
+  const ucols = (db.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((c) => c.name);
+  if (!ucols.includes("avatar")) db.exec("ALTER TABLE users ADD COLUMN avatar TEXT");
+  if (!ucols.includes("bio")) db.exec("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
+  if (!ucols.includes("phone")) db.exec("ALTER TABLE users ADD COLUMN phone TEXT");
+  if (!ucols.includes("accepted_terms_at")) db.exec("ALTER TABLE users ADD COLUMN accepted_terms_at TEXT");
 }
 
 const globalForDb = globalThis as unknown as { __db?: DatabaseSync };
@@ -336,6 +367,32 @@ function seedIfEmpty(db: DatabaseSync) {
     [o2, "Mini", "Cooper", 2022, "Citadine", "Marseille", 5500, 4, "Automatique", "Essence", "Mini Cooper en excellent état, toit ouvrant.", "pending"],
   ];
   for (const c of cars) insertCar.run(...c);
+
+  // Locations passées avec avis, pour que le site ne paraisse pas vide.
+  const reviewers = ["Inès R.", "Thomas L.", "Amina K."].map((name, i) =>
+    Number(insertUser.run(`membre${i + 1}@demo.test`, hash, name, "user", "Paris").lastInsertRowid));
+  const pastBooking = db.prepare(`INSERT INTO bookings
+    (car_id, renter_id, start_date, end_date, days, price_per_day, total, commission_rate, commission, owner_amount, status)
+    VALUES (?, ?, ?, ?, 2, ?, ?, 0.15, ?, ?, 'completed')`);
+  const insertReview = db.prepare(
+    "INSERT INTO reviews (booking_id, author_id, target_id, car_id, direction, rating, comment) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  const demoReviews: [string, number, number, string][] = [
+    ["208", 0, 5, "Voiture très propre et Karim super arrangeant pour l'heure de retour. Je recommande !"],
+    ["208", 1, 4, "Rien à redire, voiture conforme à l'annonce. Petite consommation."],
+    ["Model 3", 2, 5, "Expérience incroyable, Karim a tout expliqué pour la recharge. Parfait."],
+    ["Golf 8", 0, 5, "Sophie est adorable et la Golf est nickel pour les longs trajets."],
+    ["Duster", 1, 4, "Pratique pour le week-end à la campagne, grand coffre."],
+  ];
+  demoReviews.forEach(([model, who, rating, comment], i) => {
+    const car = db.prepare("SELECT id, owner_id, price_per_day FROM cars WHERE model = ?").get(model) as
+      { id: number; owner_id: number; price_per_day: number };
+    const start = addDaysIso(todayIso(), -30 - i * 7);
+    const total = car.price_per_day * 2;
+    const commission = Math.round(total * 0.15);
+    const b = pastBooking.run(car.id, reviewers[who], start, addDaysIso(start, 2), car.price_per_day, total, commission, total - commission);
+    insertReview.run(Number(b.lastInsertRowid), reviewers[who], car.owner_id, car.id, "renter_to_owner", rating, comment);
+    insertReview.run(Number(b.lastInsertRowid), car.owner_id, reviewers[who], null, "owner_to_renter", 5, "Locataire soigneux et ponctuel, je recommande.");
+  });
 
   // Une réservation de démonstration (50 € × 3 jours = 150 €, commission 15 %).
   const golf = db

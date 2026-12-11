@@ -136,11 +136,15 @@ export async function bookingCompleted(bookingId: number) {
   await sendEmail(b.renter_email, `Merci pour votre location !`, `Bonjour ${b.renter_name},
 
 Votre location de la ${carName(b)} est terminée. Merci d'avoir choisi ${SITE_NAME} !
+
+⭐ Donnez votre avis sur la voiture et sur ${b.owner_name} (2 minutes, ça aide toute la communauté) :
+${link(`/reservations/${b.id}#avis`)}
 Un problème pendant la location ? Vous pouvez ouvrir un litige sous 7 jours depuis vos réservations : ${link("/compte")}`, "automatique");
   await sendEmail(b.owner_email, `Location terminée : ${euros(b.owner_amount)} pour vous`, `Bonjour ${b.owner_name},
 
 La location de votre ${carName(b)} par ${b.renter_name} est terminée.
 Montant qui vous revient : ${euros(b.owner_amount)}.
+⭐ Notez votre locataire : ${link(`/reservations/${b.id}#avis`)}
 Un dégât ou un problème ? Ouvrez un litige sous 7 jours : ${link("/proprietaire#demandes")}`, "automatique");
 }
 

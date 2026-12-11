@@ -12,7 +12,7 @@ export const metadata = { title: "Mes réservations" };
 type Row = {
   id: number; car_id: number; start_date: string; end_date: string; days: number;
   total: number; status: string; brand: string; model: string; city: string;
-  category: string; owner_name: string; photo: string | null;
+  category: string; owner_name: string; photo: string | null; reviewed: number;
 };
 
 export default async function AccountPage({ searchParams }: PageProps<"/compte">) {
@@ -21,7 +21,8 @@ export default async function AccountPage({ searchParams }: PageProps<"/compte">
   const rows = all<Row>(
     `SELECT b.id, b.car_id, b.start_date, b.end_date, b.days, b.total, b.status,
             c.brand, c.model, c.city, c.category, u.name AS owner_name,
-            (SELECT filename FROM car_photos p WHERE p.car_id = c.id ORDER BY p.id LIMIT 1) AS photo
+            (SELECT filename FROM car_photos p WHERE p.car_id = c.id ORDER BY p.id LIMIT 1) AS photo,
+            EXISTS (SELECT 1 FROM reviews rv WHERE rv.booking_id = b.id AND rv.author_id = b.renter_id) AS reviewed
      FROM bookings b JOIN cars c ON c.id = b.car_id JOIN users u ON u.id = c.owner_id
      WHERE b.renter_id = ? ORDER BY b.start_date DESC`,
     user.id,
@@ -76,8 +77,11 @@ function BookingRow({ r, canCancel }: { r: Row; canCancel: boolean }) {
       </div>
       <div className="flex items-center gap-3">
         <span className="font-bold">{euros(r.total)}</span>
+        {r.status === "completed" && !r.reviewed && (
+          <Link href={`/reservations/${r.id}#avis`} className="btn">⭐ Laisser un avis</Link>
+        )}
         {["accepted", "completed"].includes(r.status) && (
-          <Link href={`/reservations/${r.id}`} className="btn-secondary">État des lieux</Link>
+          <Link href={`/reservations/${r.id}`} className="btn-secondary">Détails</Link>
         )}
         {canOpenDispute(r) && (
           <Link href={`/litiges/nouveau?reservation=${r.id}`} className="btn-secondary">Signaler un problème</Link>
