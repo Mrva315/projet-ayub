@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
-      // Permet d'envoyer plusieurs photos de voiture dans un même formulaire.
-      bodySizeLimit: "25mb",
+      // Permet d'envoyer plusieurs photos et vidéos (état des lieux) dans un même formulaire.
+      bodySizeLimit: "300mb",
     },
   },
   turbopack: {

@@ -95,6 +95,7 @@ export default async function DisputePage({ params, searchParams }: PageProps<"/
               <div>Locataire : {d.renter_name}</div>
               <div>Propriétaire : {d.owner_name}</div>
               <div>Montant de la location : {euros(d.total)}</div>
+              <Link href={`/reservations/${d.booking_id}`} className="mt-2 inline-block font-semibold text-brand-600">📷 Voir les états des lieux →</Link>
             </div>
           </div>
 

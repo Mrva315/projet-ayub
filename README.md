@@ -38,6 +38,14 @@ Pour repartir de zéro : arrête le site, supprime les dossiers `data/` et `uplo
 - Espace propriétaire : demandes, revenus à venir et encaissés
 - Espace admin : statistiques, validation des annonces, réservations, suspension de comptes, taux de commission
 
+## État des lieux en photos et vidéos
+
+Sur chaque réservation acceptée (bouton « 📷 État des lieux ») :
+- **Départ** : à partir de la veille du retrait, le propriétaire dépose 4 à 20 photos et vidéos (100 Mo max par vidéo), le kilométrage, le niveau de carburant et ses remarques, **avant de remettre les clés**.
+- **Retour** : même chose quand la voiture revient ; la distance parcourue est calculée automatiquement.
+- Le locataire reçoit un email, vérifie et clique sur **« Je confirme »** ou **« Signaler une différence »** (ouvre un litige).
+- Un état des lieux enregistré ne peut plus être modifié : il sert de preuve dans les litiges.
+
 ## Assistance et automatisations
 
 - **Emails automatiques** à chaque événement : inscription, demande, acceptation/refus, annulation, annonce validée/refusée, nouveau message, litige.
@@ -68,7 +76,7 @@ Ce fichier est ignoré par git : la clé ne sera jamais envoyée sur GitHub.
 ## Prochaines étapes
 
 - **Étape 2** : paiement en ligne (Stripe Connect), vérification d'identité et du permis, avis et notes
-- **Étape 3** : état des lieux avec photos dans l'app, remboursements réels via Stripe, mise en ligne
+- **Étape 3** : remboursements réels via Stripe, mise en ligne
 
 ## Technique
 

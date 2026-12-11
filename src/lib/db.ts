@@ -202,6 +202,25 @@ CREATE TABLE IF NOT EXISTS dispute_messages (
   photo TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- États des lieux (départ et retour) déposés par le propriétaire
+CREATE TABLE IF NOT EXISTS inspections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mileage INTEGER,
+  fuel_level TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  renter_confirmed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (booking_id, kind)
+);
+CREATE TABLE IF NOT EXISTS inspection_media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  inspection_id INTEGER NOT NULL REFERENCES inspections(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  media_type TEXT NOT NULL
+);
 `;
 
 /** Colonnes ajoutées après la première version (bases déjà créées). */

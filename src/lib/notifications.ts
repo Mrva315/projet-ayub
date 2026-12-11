@@ -68,9 +68,16 @@ Bonne nouvelle : ${b.owner_name} a accepté votre réservation de la ${carName(b
 
 Avant le départ :
 • prévoyez votre permis de conduire et une pièce d'identité ;
-• faites l'état des lieux avec le propriétaire au moment de la remise des clés.
+• le propriétaire déposera l'état des lieux (photos et vidéos) avant de vous remettre les clés : vous le confirmerez en ligne.
 
-Vous pouvez écrire au propriétaire depuis vos messages : ${link("/messages")}`, "reservation");
+Suivre la réservation : ${link(`/reservations/${b.id}`)}
+Écrire au propriétaire : ${link("/messages")}`, "reservation");
+    await sendEmail(b.owner_email, `Vous avez accepté : ${carName(b)}`, `Bonjour ${b.owner_name},
+
+Vous avez accepté la location de votre ${carName(b)} par ${b.renter_name} ${period(b)}.
+Le jour J, AVANT de remettre les clés, déposez l'état des lieux de départ (photos + vidéo du tour de la voiture, kilométrage, carburant) :
+${link(`/reservations/${b.id}#depart`)}
+C'est votre meilleure protection en cas de dégât.`, "reservation");
   } else if (b.status === "declined") {
     await sendEmail(b.renter_email, `Demande non acceptée : ${carName(b)}`, `Bonjour ${b.renter_name},
 
@@ -114,12 +121,13 @@ export async function bookingReminder(bookingId: number) {
   await sendEmail(b.renter_email, `Rappel : votre location commence demain`, `Bonjour ${b.renter_name},
 
 Votre location de la ${carName(b)} à ${b.city} commence demain (${dateFr(b.start_date)}).
-N'oubliez pas votre permis et une pièce d'identité, et faites l'état des lieux avec ${b.owner_name} à la remise des clés.
+N'oubliez pas votre permis et une pièce d'identité. ${b.owner_name} déposera l'état des lieux avant la remise des clés : vérifiez-le et confirmez-le ici : ${link(`/reservations/${b.id}`)}
 Contacter le propriétaire : ${link("/messages")}`, "automatique");
   await sendEmail(b.owner_email, `Rappel : location de votre ${carName(b)} demain`, `Bonjour ${b.owner_name},
 
 ${b.renter_name} récupère votre ${carName(b)} demain (${dateFr(b.start_date)}).
-Pensez à vérifier son permis et à faire l'état des lieux (photos, kilométrage, carburant) avant de remettre les clés.`, "automatique");
+Avant de remettre les clés : vérifiez son permis et déposez l'état des lieux de départ (photos, vidéo, kilométrage, carburant) ici :
+${link(`/reservations/${b.id}#depart`)}`, "automatique");
 }
 
 export async function bookingCompleted(bookingId: number) {

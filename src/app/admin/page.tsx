@@ -134,7 +134,7 @@ function Bookings() {
         <tbody className="divide-y divide-slate-100">
           {rows.map((b) => (
             <tr key={b.id}>
-              <td className="p-3 text-slate-400">{b.id}</td>
+              <td className="p-3"><Link href={`/reservations/${b.id}`} className="text-brand-600 hover:underline">#{b.id}</Link></td>
               <td className="p-3 font-medium">{b.brand} {b.model}</td>
               <td className="p-3">{b.renter} → {b.owner}</td>
               <td className="p-3 whitespace-nowrap">{dateFr(b.start_date)} → {dateFr(b.end_date)}</td>

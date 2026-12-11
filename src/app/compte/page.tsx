@@ -76,6 +76,9 @@ function BookingRow({ r, canCancel }: { r: Row; canCancel: boolean }) {
       </div>
       <div className="flex items-center gap-3">
         <span className="font-bold">{euros(r.total)}</span>
+        {["accepted", "completed"].includes(r.status) && (
+          <Link href={`/reservations/${r.id}`} className="btn-secondary">État des lieux</Link>
+        )}
         {canOpenDispute(r) && (
           <Link href={`/litiges/nouveau?reservation=${r.id}`} className="btn-secondary">Signaler un problème</Link>
         )}

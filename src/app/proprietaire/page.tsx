@@ -86,6 +86,9 @@ export default async function OwnerPage({ searchParams }: PageProps<"/proprietai
                             <Decision id={b.id} decision="decline" label="Refuser" cls="btn-danger" />
                           </>
                         )}
+                        {["accepted", "completed"].includes(b.status) && (
+                          <Link href={`/reservations/${b.id}`} className="btn-secondary whitespace-nowrap">📷 État des lieux</Link>
+                        )}
                         {canOpenDispute(b) && (
                           <Link href={`/litiges/nouveau?reservation=${b.id}`} className="btn-secondary whitespace-nowrap">Signaler</Link>
                         )}
