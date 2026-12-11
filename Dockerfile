@@ -17,7 +17,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
 COPY --from=build /app/next.config.ts ./next.config.ts
-RUN mkdir -p /data && chown -R node:node /data /app
-USER node
+# Pas d'utilisateur restreint : les disques permanents (Railway, Render…) sont montés avec les droits root.
+RUN mkdir -p /data
 EXPOSE 3000
 CMD ["npm", "start"]
