@@ -254,6 +254,7 @@ function Dashboard({ period }: { period: Period }) {
       </div>
 
       {/* Depuis le début */}
+      <h2 className="-mb-3 font-mono text-xs font-semibold tracking-wider text-slate-500">DEPUIS LE LANCEMENT</h2>
       <section className="card flex flex-wrap divide-x divide-slate-200 p-0">
         {[
           ["UTILISATEURS", total.users.toLocaleString("fr-FR")],
@@ -262,7 +263,7 @@ function Dashboard({ period }: { period: Period }) {
           ["COMMISSIONS TOTALES", euros(total.commission)],
         ].map(([l, v]) => (
           <div key={l} className="min-w-40 flex-1 px-4 py-3">
-            <div className="font-mono text-[11px] tracking-wider text-slate-500">{l} · DEPUIS LE LANCEMENT</div>
+            <div className="font-mono text-[11px] tracking-wider text-slate-500">{l}</div>
             <div className="mt-1 font-mono text-lg font-bold tabular-nums">{v}</div>
           </div>
         ))}
