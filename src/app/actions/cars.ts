@@ -29,6 +29,7 @@ type CarInput = {
   transmission: string;
   fuel: string;
   description: string;
+  instant_booking: number;
 };
 
 function readCar(formData: FormData): CarInput | string {
@@ -44,6 +45,7 @@ function readCar(formData: FormData): CarInput | string {
     transmission: s("transmission"),
     fuel: s("fuel"),
     description: s("description").slice(0, 2000),
+    instant_booking: formData.get("instantBooking") ? 1 : 0,
   };
   const thisYear = new Date().getFullYear();
   if (!input.brand || !input.model) return "Indiquez la marque et le modèle.";
@@ -98,8 +100,8 @@ export async function createCar(formData: FormData) {
     redirect(`/proprietaire/voitures/nouvelle?erreur=${encodeURIComponent(photos)}`);
 
   const result = run(
-    `INSERT INTO cars (owner_id, brand, model, year, category, city, price_per_day, seats, transmission, fuel, description)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO cars (owner_id, brand, model, year, category, city, price_per_day, seats, transmission, fuel, description, instant_booking)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     user.id,
     input.brand,
     input.model,
@@ -111,6 +113,7 @@ export async function createCar(formData: FormData) {
     input.transmission,
     input.fuel,
     input.description,
+    input.instant_booking,
   );
   const carId = Number(result.lastInsertRowid);
   await savePhotos(carId, photos.slice(0, MAX_PHOTOS));
@@ -134,7 +137,7 @@ export async function updateCar(formData: FormData) {
   const status = car.status === "rejected" ? "pending" : car.status;
   run(
     `UPDATE cars SET brand=?, model=?, year=?, category=?, city=?, price_per_day=?, seats=?,
-       transmission=?, fuel=?, description=?, status=? WHERE id=?`,
+       transmission=?, fuel=?, description=?, instant_booking=?, status=? WHERE id=?`,
     input.brand,
     input.model,
     input.year,
@@ -145,6 +148,7 @@ export async function updateCar(formData: FormData) {
     input.transmission,
     input.fuel,
     input.description,
+    input.instant_booking,
     status,
     car.id,
   );

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { confirmCheckoutSession } from "@/lib/payments";
+import { confirmCheckoutSession, paymentDoneMessage } from "@/lib/payments";
 
 /** Retour de Stripe Checkout après paiement : on vérifie la session auprès de Stripe, puis on confirme la demande. */
 export async function GET(request: NextRequest) {
@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   const to = new URL("/compte", request.url);
   try {
     const bookingId = sessionId ? await confirmCheckoutSession(sessionId) : null;
-    if (bookingId) to.searchParams.set("ok", "Paiement validé : le montant est bloqué sur votre carte, et la demande envoyée au propriétaire.");
+    if (bookingId) to.searchParams.set("ok", paymentDoneMessage(bookingId));
     else to.searchParams.set("erreur", "Le paiement n'a pas été finalisé.");
   } catch (e) {
     console.error("[stripe] retour", e);

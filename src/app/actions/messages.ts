@@ -3,9 +3,8 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { get, run } from "@/lib/db";
-import { maskContactDetails } from "@/lib/moderation";
-import { newMessage } from "@/lib/notifications";
+import { conversationFor, conversationForBooking, postMessage } from "@/lib/conversations";
+import { get } from "@/lib/db";
 
 const MAX_LEN = 2000;
 
@@ -18,10 +17,19 @@ export async function contactOwner(formData: FormData) {
   if (!car || car.status !== "approved" || car.owner_id === user.id) redirect(`/voitures/${carId}`);
   if (!body) redirect(`/voitures/${carId}?erreur=${encodeURIComponent("Écrivez votre message.")}#contact`);
 
-  run("INSERT OR IGNORE INTO conversations (car_id, client_id, owner_id) VALUES (?, ?, ?)", car.id, user.id, car.owner_id);
-  const conv = get<{ id: number }>("SELECT id FROM conversations WHERE car_id = ? AND client_id = ?", car.id, user.id)!;
-  await postMessage(conv.id, user.id, body);
-  redirect(`/messages/${conv.id}`);
+  const convId = conversationFor(car.id, user.id, car.owner_id);
+  await postMessage(convId, user.id, body);
+  redirect(`/messages/${convId}`);
+}
+
+/** Ouvre la discussion entre le locataire et le propriétaire d'une réservation (les deux peuvent l'ouvrir). */
+export async function openBookingChat(formData: FormData) {
+  const bookingId = Number(formData.get("bookingId"));
+  const user = await requireUser(`/reservations/${bookingId}`);
+  const b = get<{ renter_id: number; owner_id: number }>(
+    "SELECT b.renter_id, c.owner_id FROM bookings b JOIN cars c ON c.id = b.car_id WHERE b.id = ?", bookingId);
+  if (!b || (b.renter_id !== user.id && b.owner_id !== user.id)) redirect("/messages");
+  redirect(`/messages/${conversationForBooking(bookingId)}#fin`);
 }
 
 /** Répondre dans une conversation existante. */
@@ -33,19 +41,4 @@ export async function replyMessage(formData: FormData) {
   const body = String(formData.get("body") ?? "").trim().slice(0, MAX_LEN);
   if (body) await postMessage(conv.id, user.id, body);
   refresh();
-}
-
-async function postMessage(conversationId: number, senderId: number, raw: string) {
-  const conv = get<{ client_id: number; owner_id: number; car_id: number }>(
-    "SELECT client_id, owner_id, car_id FROM conversations WHERE id = ?", conversationId)!;
-  // Tant qu'aucune réservation n'est confirmée, les coordonnées sont masquées
-  // pour que la location (et la commission) passe par la plateforme.
-  const confirmed = get(
-    "SELECT 1 FROM bookings WHERE car_id = ? AND renter_id = ? AND status IN ('accepted','completed')",
-    conv.car_id, conv.client_id,
-  );
-  const body = confirmed ? raw : maskContactDetails(raw);
-  run("INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, ?)", conversationId, senderId, body);
-  run("UPDATE conversations SET updated_at = datetime('now') WHERE id = ?", conversationId);
-  await newMessage(conversationId, senderId, body);
 }

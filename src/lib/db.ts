@@ -42,6 +42,7 @@ export type Car = {
   transmission: string;
   fuel: string;
   description: string;
+  instant_booking: number;
   status: CarStatus;
   created_at: string;
 };
@@ -76,6 +77,12 @@ export type Booking = {
   charge_id: string | null;
   refunded_amount: number;
   payout_status: string;
+  pickup_place: string | null;
+  pickup_time: string | null;
+  return_place: string | null;
+  return_time: string | null;
+  meeting_set_by: number | null;
+  meeting_confirmed: number;
 };
 
 /*
@@ -303,6 +310,19 @@ function migrate(db: DatabaseSync) {
     ["payout_at", "TEXT"],
   ];
   for (const [col, def] of pay) if (!cols.includes(col)) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} ${def}`);
+  // Rendez-vous de remise des clés (retrait et retour), proposé par l'un, confirmé par l'autre
+  const meet: [string, string][] = [
+    ["pickup_place", "TEXT"],
+    ["pickup_time", "TEXT"],
+    ["return_place", "TEXT"],
+    ["return_time", "TEXT"],
+    ["meeting_set_by", "INTEGER"],
+    ["meeting_confirmed", "INTEGER NOT NULL DEFAULT 0"],
+  ];
+  for (const [col, def] of meet) if (!cols.includes(col)) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} ${def}`);
+  // Réservation instantanée : la demande est acceptée et débitée automatiquement dès le paiement
+  const ccols = (db.prepare("PRAGMA table_info(cars)").all() as { name: string }[]).map((c) => c.name);
+  if (!ccols.includes("instant_booking")) db.exec("ALTER TABLE cars ADD COLUMN instant_booking INTEGER NOT NULL DEFAULT 1");
 }
 
 const globalForDb = globalThis as unknown as { __db?: DatabaseSync };

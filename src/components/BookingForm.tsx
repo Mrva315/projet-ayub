@@ -13,6 +13,7 @@ export default function BookingForm({
   defaultEnd,
   isLoggedIn,
   isVerified,
+  instant,
 }: {
   carId: number;
   pricePerDay: number;
@@ -21,6 +22,7 @@ export default function BookingForm({
   defaultEnd: string;
   isLoggedIn: boolean;
   isVerified: boolean;
+  instant: boolean;
 }) {
   const [start, setStart] = useState(defaultStart);
   const [end, setEnd] = useState(defaultEnd);
@@ -61,7 +63,7 @@ export default function BookingForm({
       ) : null}
 
       <button className="btn w-full" disabled={!price}>
-        {!isLoggedIn ? "Se connecter pour réserver" : isVerified ? "Demander et payer" : "Vérifier mon permis et réserver"}
+        {!isLoggedIn ? "Se connecter pour réserver" : isVerified ? (instant ? "Réserver et payer" : "Demander et payer") : "Vérifier mon permis et réserver"}
       </button>
       {isLoggedIn && !isVerified && (
         <p className="text-center text-xs text-slate-500">
@@ -69,7 +71,9 @@ export default function BookingForm({
         </p>
       )}
       <p className="text-center text-xs text-slate-500">
-        Paiement sécurisé : le montant est bloqué sur votre carte et débité seulement si le propriétaire accepte.
+        {instant
+          ? "Paiement sécurisé : votre réservation est confirmée dès le paiement validé."
+          : "Paiement sécurisé : le montant est bloqué sur votre carte et débité seulement si le propriétaire accepte."}
       </p>
     </form>
   );

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { replyMessage } from "@/app/actions/messages";
+import AutoRefresh from "@/components/AutoRefresh";
 import { requireUser } from "@/lib/auth";
 import { all, get, run } from "@/lib/db";
+import { dateFr } from "@/lib/format";
 
 export const metadata = { title: "Conversation" };
 
@@ -23,6 +25,12 @@ export default async function ConversationPage({ params }: PageProps<"/messages/
   const msgs = all<{ id: number; sender_id: number; body: string; created_at: string }>(
     "SELECT id, sender_id, body, created_at FROM messages WHERE conversation_id = ? ORDER BY id", conv.id);
   const other = conv.client_id === user.id ? conv.owner_name : conv.client_name;
+  // Réservation en cours entre ces deux personnes pour cette voiture (pour le rendez-vous).
+  const booking = get<{ id: number; start_date: string; end_date: string; pickup_place: string | null; pickup_time: string | null;
+    meeting_confirmed: number }>(
+    `SELECT id, start_date, end_date, pickup_place, pickup_time, meeting_confirmed FROM bookings
+     WHERE car_id = ? AND renter_id = ? AND status IN ('pending','accepted') ORDER BY start_date LIMIT 1`,
+    conv.car_id, conv.client_id);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -32,6 +40,20 @@ export default async function ConversationPage({ params }: PageProps<"/messages/
         À propos de la <Link href={`/voitures/${conv.car_id}`} className="font-semibold text-brand-600">{conv.brand} {conv.model}</Link>
       </p>
 
+      {booking && (
+        <Link href={`/reservations/${booking.id}#rendez-vous`}
+          className="card mt-4 flex flex-wrap items-center justify-between gap-2 p-4 text-sm hover:bg-slate-50">
+          <span>
+            📅 Location du {dateFr(booking.start_date)} au {dateFr(booking.end_date)}
+            {booking.pickup_place
+              ? <> · 📍 {booking.pickup_place} à {booking.pickup_time} {booking.meeting_confirmed ? "(confirmé)" : "(à confirmer)"}</>
+              : " · rendez-vous pas encore fixé"}
+          </span>
+          <span className="font-semibold text-brand-600">{booking.pickup_place ? "Voir le rendez-vous →" : "Fixer le rendez-vous →"}</span>
+        </Link>
+      )}
+
+      <AutoRefresh seconds={10} />
       <div className="card mt-6 space-y-3 p-4">
         {msgs.map((m) => {
           const mine = m.sender_id === user.id;

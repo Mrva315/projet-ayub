@@ -94,6 +94,9 @@ function BookingRow({ r, canCancel }: { r: Row; canCancel: boolean }) {
         {r.status === "completed" && !r.reviewed && (
           <Link href={`/reservations/${r.id}#avis`} className="btn">⭐ Laisser un avis</Link>
         )}
+        {["pending", "accepted"].includes(r.status) && (
+          <Link href={`/reservations/${r.id}#rendez-vous`} className="btn-secondary whitespace-nowrap">📍 Rendez-vous</Link>
+        )}
         {["accepted", "completed"].includes(r.status) && (
           <Link href={`/reservations/${r.id}`} className="btn-secondary">Détails</Link>
         )}

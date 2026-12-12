@@ -63,6 +63,16 @@ export default function CarForm({
         <textarea className="input min-h-28" id="description" name="description" maxLength={2000}
           placeholder="État, équipements, conditions (non-fumeur, animaux…)" defaultValue={car?.description} />
       </div>
+      <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-4">
+        <input type="checkbox" name="instantBooking" className="mt-1 h-4 w-4" defaultChecked={car ? !!car.instant_booking : true} />
+        <span>
+          <span className="font-semibold">⚡ Réservation instantanée (recommandé)</span>
+          <span className="block text-sm text-slate-500">
+            Les réservations payées sont acceptées automatiquement : vous n&apos;avez rien à valider. Bloquez simplement
+            les dates où la voiture n&apos;est pas disponible. Décochez pour accepter ou refuser chaque demande vous-même.
+          </span>
+        </span>
+      </label>
       <div>
         <label className="label" htmlFor="photos">{car ? "Ajouter des photos" : "Photos"} (JPG, PNG ou WebP, 5 Mo max chacune)</label>
         <input className="input" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple />

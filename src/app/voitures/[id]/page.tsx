@@ -136,6 +136,9 @@ export default async function CarPage({ params, searchParams }: PageProps<"/voit
             <p className="mb-4 text-2xl font-bold">
               {euros(car.price_per_day)} <span className="text-base font-normal text-slate-500">/ jour</span>
             </p>
+            {!!car.instant_booking && (
+              <p className="-mt-2 mb-4 text-sm font-semibold text-emerald-700">⚡ Réservation instantanée : confirmée dès le paiement</p>
+            )}
             <Alert message={sp.erreur} />
             {isOwner ? (
               <div className="space-y-3 text-sm text-slate-600">
@@ -151,6 +154,7 @@ export default async function CarPage({ params, searchParams }: PageProps<"/voit
                 defaultEnd={isIsoDate(fin) ? fin : ""}
                 isLoggedIn={!!user}
                 isVerified={user?.identity_status === "verified"}
+                instant={!!car.instant_booking}
               />
             )}
             {busy.length > 0 && (

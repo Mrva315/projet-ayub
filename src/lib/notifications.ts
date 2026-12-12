@@ -1,6 +1,7 @@
 import { get } from "./db";
 import { emailAdmins, link, sendEmail } from "./email";
 import { dateFr, euros } from "./format";
+import { meetingSummary } from "./meeting";
 import { SITE_NAME } from "./site";
 
 /*
@@ -13,13 +14,15 @@ type BookingInfo = {
   commission: number; commission_rate: number; owner_amount: number; status: string; payment_status: string; car_id: number;
   brand: string; model: string; city: string;
   renter_name: string; renter_email: string; owner_name: string; owner_email: string;
+  pickup_place: string | null; pickup_time: string | null; return_place: string | null; return_time: string | null;
 };
 
 export function bookingInfo(id: number) {
   return get<BookingInfo>(
     `SELECT b.id, b.start_date, b.end_date, b.days, b.total, b.commission, b.commission_rate, b.owner_amount, b.status, b.payment_status, c.id AS car_id,
             c.brand, c.model, c.city, r.name AS renter_name, r.email AS renter_email,
-            o.name AS owner_name, o.email AS owner_email
+            o.name AS owner_name, o.email AS owner_email,
+            b.pickup_place, b.pickup_time, b.return_place, b.return_time
      FROM bookings b JOIN cars c ON c.id = b.car_id
      JOIN users r ON r.id = b.renter_id JOIN users o ON o.id = c.owner_id WHERE b.id = ?`,
     id,
@@ -27,6 +30,11 @@ export function bookingInfo(id: number) {
 }
 
 const carName = (b: { brand: string; model: string }) => `${b.brand} ${b.model}`;
+/** Rendez-vous fixé, ou invitation à le fixer. */
+const meetingText = (b: BookingInfo) => b.pickup_place
+  ? `Rendez-vous :\n${meetingSummary(b)}`
+  : `Le lieu et l'heure du rendez-vous ne sont pas encore fixés : proposez-les ici ${link(`/reservations/${b.id}#rendez-vous`)}`;
+
 const period = (b: { start_date: string; end_date: string; days: number }) =>
   `du ${dateFr(b.start_date)} au ${dateFr(b.end_date)} (${b.days} jour${b.days > 1 ? "s" : ""})`;
 
@@ -58,14 +66,18 @@ Vous recevrez ${euros(b.owner_amount)} (commission ${SITE_NAME} déduite : ${eur
 Répondez dans les 48 h, sinon la demande expirera : ${link("/proprietaire#demandes")}`, "reservation");
 }
 
-export async function bookingAnswered(bookingId: number) {
+export async function bookingAnswered(bookingId: number, instant = false) {
   const b = bookingInfo(bookingId);
   if (!b) return;
   if (b.status === "accepted") {
     await sendEmail(b.renter_email, `Réservation confirmée : ${carName(b)} 🎉`, `Bonjour ${b.renter_name},
 
-Bonne nouvelle : ${b.owner_name} a accepté votre réservation de la ${carName(b)} ${period(b)}.
+${instant ? `Votre réservation de la ${carName(b)} ${period(b)} est confirmée tout de suite (réservation instantanée).`
+    : `Bonne nouvelle : ${b.owner_name} a accepté votre réservation de la ${carName(b)} ${period(b)}.`}
 Le montant de ${euros(b.total)} a été débité de votre carte.
+
+Prochaine étape : mettez-vous d'accord avec ${b.owner_name} sur le lieu et l'heure de remise des clés :
+${link(`/reservations/${b.id}#rendez-vous`)}
 
 Avant le départ :
 • prévoyez votre permis de conduire et une pièce d'identité ;
@@ -73,9 +85,15 @@ Avant le départ :
 
 Suivre la réservation : ${link(`/reservations/${b.id}`)}
 Écrire au propriétaire : ${link("/messages")}`, "reservation");
-    await sendEmail(b.owner_email, `Vous avez accepté : ${carName(b)}`, `Bonjour ${b.owner_name},
+    await sendEmail(b.owner_email, instant ? `Nouvelle réservation confirmée : ${carName(b)} 🎉` : `Vous avez accepté : ${carName(b)}`, `Bonjour ${b.owner_name},
 
-Vous avez accepté la location de votre ${carName(b)} par ${b.renter_name} ${period(b)}.
+${instant
+    ? `${b.renter_name} a réservé et payé votre ${carName(b)} ${period(b)}. La réservation a été acceptée automatiquement (réservation instantanée) : vous n'avez rien à valider.
+Vous recevrez ${euros(b.owner_amount)} (commission ${SITE_NAME} déduite : ${euros(b.commission)}).`
+    : `Vous avez accepté la location de votre ${carName(b)} par ${b.renter_name} ${period(b)}.`}
+
+Fixez le lieu et l'heure du rendez-vous avec ${b.renter_name} : ${link(`/reservations/${b.id}#rendez-vous`)}
+
 Le jour J, AVANT de remettre les clés, déposez l'état des lieux de départ (photos + vidéo du tour de la voiture, kilométrage, carburant) :
 ${link(`/reservations/${b.id}#depart`)}
 C'est votre meilleure protection en cas de dégât.`, "reservation");
@@ -129,11 +147,13 @@ export async function bookingReminder(bookingId: number) {
   await sendEmail(b.renter_email, `Rappel : votre location commence demain`, `Bonjour ${b.renter_name},
 
 Votre location de la ${carName(b)} à ${b.city} commence demain (${dateFr(b.start_date)}).
+${meetingText(b)}
 N'oubliez pas votre permis et une pièce d'identité. ${b.owner_name} déposera l'état des lieux avant la remise des clés : vérifiez-le et confirmez-le ici : ${link(`/reservations/${b.id}`)}
 Contacter le propriétaire : ${link("/messages")}`, "automatique");
   await sendEmail(b.owner_email, `Rappel : location de votre ${carName(b)} demain`, `Bonjour ${b.owner_name},
 
 ${b.renter_name} récupère votre ${carName(b)} demain (${dateFr(b.start_date)}).
+${meetingText(b)}
 Avant de remettre les clés : vérifiez son permis et déposez l'état des lieux de départ (photos, vidéo, kilométrage, carburant) ici :
 ${link(`/reservations/${b.id}#depart`)}`, "automatique");
 }

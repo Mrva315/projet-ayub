@@ -345,6 +345,14 @@ function Automations() {
           </div>
         ))}
         <div className="card p-4">
+          <h3 className="font-semibold">⚡ Réservation instantanée</h3>
+          <p className="mt-1 text-sm text-slate-600">Dès que le paiement est validé par Stripe, la réservation est acceptée et débitée automatiquement (voitures avec l&apos;option cochée, c&apos;est le réglage par défaut). Personne n&apos;a à valider les paiements un par un.</p>
+        </div>
+        <div className="card p-4">
+          <h3 className="font-semibold">📍 Rendez-vous de remise des clés</h3>
+          <p className="mt-1 text-sm text-slate-600">Le locataire et le propriétaire fixent le lieu et l&apos;heure sur la réservation ; la proposition arrive dans leurs messages et figure dans le rappel de la veille.</p>
+        </div>
+        <div className="card p-4">
           <h3 className="font-semibold">✉️ Emails sur chaque événement</h3>
           <p className="mt-1 text-sm text-slate-600">Inscription, demande, acceptation, refus, annulation, annonce validée ou refusée, nouveau message, litige ouvert ou mis à jour.</p>
         </div>

@@ -2,7 +2,7 @@ import Stripe from "stripe";
 import { all, get, run, type Booking } from "./db";
 import { SITE_URL, link, sendEmail } from "./email";
 import { addDaysIso, countDays, dateFr, euros, todayIso } from "./format";
-import { bookingRequested } from "./notifications";
+import { bookingAnswered, bookingRequested } from "./notifications";
 import { SITE_NAME } from "./site";
 
 /*
@@ -99,15 +99,40 @@ export async function startCheckout(bookingId: number): Promise<string> {
 }
 
 /**
- * Le montant est bloqué : la demande part chez le propriétaire.
+ * Le montant est bloqué. Si la voiture est en « réservation instantanée », la demande est acceptée
+ * et débitée tout de suite, sans action du propriétaire ; sinon elle part chez lui pour validation.
  * Idempotent (appelé à la fois par le retour de Checkout et par le webhook).
  */
 export async function confirmAuthorization(bookingId: number, paymentIntent: string) {
   const r = run(
     `UPDATE bookings SET status = 'pending', payment_status = 'authorized', payment_intent = ?, created_at = datetime('now')
      WHERE id = ? AND status = 'awaiting_payment'`, paymentIntent, bookingId);
-  if (Number(r.changes) > 0) await bookingRequested(bookingId);
-  return Number(r.changes) > 0;
+  if (Number(r.changes) === 0) return false;
+  if (await autoAccept(bookingId)) await bookingAnswered(bookingId, true);
+  else await bookingRequested(bookingId);
+  return true;
+}
+
+/** Message affiché au locataire au retour du paiement, selon que la réservation est confirmée ou en attente. */
+export function paymentDoneMessage(bookingId: number): string {
+  const b = get<{ status: string }>("SELECT status FROM bookings WHERE id = ?", bookingId);
+  return b?.status === "accepted"
+    ? "Paiement validé : votre réservation est confirmée ! Fixez maintenant le rendez-vous avec le propriétaire."
+    : "Paiement validé : le montant est bloqué sur votre carte, et la demande envoyée au propriétaire.";
+}
+
+/** Acceptation automatique (réservation instantanée). Renvoie true si la réservation est confirmée et débitée. */
+async function autoAccept(bookingId: number): Promise<boolean> {
+  const car = get<{ instant_booking: number }>(
+    "SELECT c.instant_booking FROM bookings b JOIN cars c ON c.id = b.car_id WHERE b.id = ?", bookingId);
+  if (!car?.instant_booking) return false;
+  const error = await capturePayment(bookingId);
+  if (error) {
+    console.error(`[réservation instantanée] #${bookingId} laissée en attente du propriétaire : ${error}`);
+    return false;
+  }
+  run("UPDATE bookings SET status = 'accepted' WHERE id = ? AND status = 'pending'", bookingId);
+  return true;
 }
 
 /** Vérifie une session Checkout terminée et confirme la réservation correspondante. */

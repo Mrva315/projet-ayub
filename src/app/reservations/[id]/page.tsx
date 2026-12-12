@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { confirmInspection, submitInspection } from "@/app/actions/inspections";
+import { confirmMeeting, proposeMeeting } from "@/app/actions/meeting";
+import { openBookingChat } from "@/app/actions/messages";
 import { submitReview } from "@/app/actions/reviews";
 import ReviewList from "@/components/ReviewList";
 import { StarInput } from "@/components/Stars";
@@ -12,6 +14,7 @@ import { requireUser } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { canOpenDispute } from "@/lib/disputes";
 import { dateFr, euros } from "@/lib/format";
+import { MEETING_STATUSES, mapsLink } from "@/lib/meeting";
 import {
   FUEL_LEVELS, INSPECTION_CHECKLIST, INSPECTION_LABEL, canSubmitDepart, canSubmitRetour, type InspectionKind,
 } from "@/lib/inspections";
@@ -29,8 +32,10 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const user = await requireUser(`/reservations/${id}`);
   const b = get<{ id: number; status: string; start_date: string; end_date: string; days: number; total: number;
     owner_amount: number; car_id: number; renter_id: number; owner_id: number; brand: string; model: string;
-    city: string; renter_name: string; owner_name: string }>(
+    city: string; renter_name: string; owner_name: string; pickup_place: string | null; pickup_time: string | null;
+    return_place: string | null; return_time: string | null; meeting_set_by: number | null; meeting_confirmed: number }>(
     `SELECT b.id, b.status, b.start_date, b.end_date, b.days, b.total, b.owner_amount, b.car_id, b.renter_id,
+            b.pickup_place, b.pickup_time, b.return_place, b.return_time, b.meeting_set_by, b.meeting_confirmed,
             c.owner_id, c.brand, c.model, c.city, r.name AS renter_name, o.name AS owner_name
      FROM bookings b JOIN cars c ON c.id = b.car_id JOIN users r ON r.id = b.renter_id JOIN users o ON o.id = c.owner_id
      WHERE b.id = ?`, Number(id));
@@ -69,6 +74,10 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
       </p>
 
       <div className="mt-6"><Alert message={sp.ok} tone="success" /><Alert message={sp.erreur} /></div>
+
+      {(isOwner || isRenter) && (
+        <MeetingSection b={b} userId={user.id} other={isOwner ? b.renter_name : b.owner_name} />
+      )}
 
       {(["depart", "retour"] as const).map((kind) => {
         const insp = byKind[kind];
@@ -202,5 +211,87 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
         </section>
       )}
     </div>
+  );
+}
+
+function MeetingSection({ b, userId, other }: {
+  b: { id: number; status: string; start_date: string; end_date: string; pickup_place: string | null; pickup_time: string | null;
+    return_place: string | null; return_time: string | null; meeting_set_by: number | null; meeting_confirmed: number };
+  userId: number;
+  other: string;
+}) {
+  const editable = MEETING_STATUSES.includes(b.status);
+  const proposedByMe = b.meeting_set_by === userId;
+  return (
+    <section id="rendez-vous" className="card mt-6 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">📍 Rendez-vous et discussion</h2>
+        <form action={openBookingChat}>
+          <input type="hidden" name="bookingId" value={b.id} />
+          <button className="btn-secondary">💬 Discuter avec {other}</button>
+        </form>
+      </div>
+      <p className="mt-1 text-sm text-slate-500">
+        Mettez-vous d&apos;accord sur le lieu et l&apos;heure de remise des clés, puis du retour de la voiture.
+      </p>
+
+      {b.pickup_place && (
+        <div className={`mt-4 rounded-lg border p-4 text-sm ${b.meeting_confirmed ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
+          <p className="font-semibold">
+            {b.meeting_confirmed ? "✅ Rendez-vous confirmé par vous deux"
+              : proposedByMe ? `⏳ En attente de la confirmation de ${other}` : `${other} propose ce rendez-vous :`}
+          </p>
+          <ul className="mt-2 space-y-1">
+            <li>
+              <strong>Retrait</strong> le {dateFr(b.start_date)} à {b.pickup_time} :{" "}
+              <a href={mapsLink(b.pickup_place)} target="_blank" rel="noopener" className="text-brand-600 underline">{b.pickup_place}</a>
+            </li>
+            <li>
+              <strong>Retour</strong> le {dateFr(b.end_date)} à {b.return_time} :{" "}
+              <a href={mapsLink(b.return_place || b.pickup_place)} target="_blank" rel="noopener" className="text-brand-600 underline">{b.return_place || b.pickup_place}</a>
+            </li>
+          </ul>
+          {editable && !b.meeting_confirmed && !proposedByMe && (
+            <form action={confirmMeeting} className="mt-3">
+              <input type="hidden" name="bookingId" value={b.id} />
+              <button className="btn-success">Ça me va, je confirme</button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {editable && (
+        <details className="mt-4" open={!b.pickup_place}>
+          <summary className="cursor-pointer text-sm font-semibold text-brand-600">
+            {b.pickup_place ? "Proposer un autre rendez-vous" : "Proposer un rendez-vous"}
+          </summary>
+          <form action={proposeMeeting} className="mt-3 space-y-4">
+            <input type="hidden" name="bookingId" value={b.id} />
+            <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+              <div>
+                <label className="label" htmlFor="pickupPlace">Lieu du retrait ({dateFr(b.start_date)})</label>
+                <input className="input" id="pickupPlace" name="pickupPlace" required minLength={3} maxLength={200}
+                  placeholder="Ex. : gare Part-Dieu, sortie Vivier-Merle" defaultValue={b.pickup_place ?? ""} />
+              </div>
+              <div>
+                <label className="label" htmlFor="pickupTime">Heure</label>
+                <input className="input" id="pickupTime" name="pickupTime" type="time" required defaultValue={b.pickup_time ?? "10:00"} />
+              </div>
+              <div>
+                <label className="label" htmlFor="returnPlace">Lieu du retour ({dateFr(b.end_date)})</label>
+                <input className="input" id="returnPlace" name="returnPlace" maxLength={200}
+                  placeholder="Vide = même endroit que le retrait" defaultValue={b.return_place && b.return_place !== b.pickup_place ? b.return_place : ""} />
+              </div>
+              <div>
+                <label className="label" htmlFor="returnTime">Heure</label>
+                <input className="input" id="returnTime" name="returnTime" type="time" required defaultValue={b.return_time ?? "18:00"} />
+              </div>
+            </div>
+            <button className="btn">Envoyer la proposition</button>
+            <p className="text-xs text-slate-500">{other} reçoit la proposition dans vos messages et par email, et la confirme en un clic.</p>
+          </form>
+        </details>
+      )}
+    </section>
   );
 }

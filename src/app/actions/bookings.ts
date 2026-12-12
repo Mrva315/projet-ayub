@@ -7,7 +7,7 @@ import { get, getCommissionRate, run, type Booking } from "@/lib/db";
 import { computePrice, countDays, euros, isIsoDate, todayIso } from "@/lib/format";
 import { bookingAnswered, bookingCancelled, bookingCompleted } from "@/lib/notifications";
 import {
-  abandonCheckout, capturePayment, confirmAuthorization, paymentMode, releasePayment, renterCancellationRefund,
+  abandonCheckout, capturePayment, confirmAuthorization, paymentDoneMessage, paymentMode, releasePayment, renterCancellationRefund,
   settleCancellation, startCheckout,
 } from "@/lib/payments";
 
@@ -89,7 +89,7 @@ export async function simulatePayment(formData: FormData) {
   const b = get<Booking>("SELECT * FROM bookings WHERE id = ?", Number(formData.get("bookingId")));
   if (!b || b.renter_id !== user.id) redirect("/compte");
   await confirmAuthorization(b.id, `sim_pi_${b.id}`);
-  redirect(`/compte?ok=${encodeURIComponent("Paiement validé : le montant est bloqué sur votre carte, et la demande envoyée au propriétaire.")}`);
+  redirect(`/compte?ok=${encodeURIComponent(paymentDoneMessage(b.id))}`);
 }
 
 /** Le locataire annule sa réservation (avant la date de retrait). */
