@@ -32,6 +32,71 @@
   animation: violet-flow 8s linear infinite;
 }
 
+/* Traits de lumière violets qui traversent l'écran (composant VioletLines) */
+@keyframes line-run {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(calc(100vw + 110%)); }
+}
+@keyframes line-run-rev {
+  from { transform: translateX(calc(100vw + 110%)); }
+  to { transform: translateX(-110%); }
+}
+.violet-line {
+  position: absolute;
+  left: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #7425e6 30%, #c45cff 60%, #f0abfc 85%, transparent);
+  box-shadow: 0 0 12px 1px rgba(168, 85, 247, 0.55);
+  animation: line-run 8s linear infinite;
+  will-change: transform;
+}
+.violet-line-rev {
+  background: linear-gradient(270deg, transparent, #7425e6 30%, #c45cff 60%, #f0abfc 85%, transparent);
+  animation-name: line-run-rev;
+}
+
+/* Fond sombre des sections à lignes violettes */
+.bg-nuit {
+  background: radial-gradient(120% 80% at 70% 0%, #1f0f3d 0%, #0d0718 55%, #07040f 100%);
+}
+
+/* Roues qui tournent et voiture qui « flotte » légèrement */
+@keyframes wheel-spin { to { transform: rotate(360deg); } }
+.wheel-spin { transform-box: fill-box; transform-origin: center; animation: wheel-spin 0.9s linear infinite; }
+@keyframes car-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.car-float { animation: car-float 2.4s ease-in-out infinite; }
+
+/* Animation d'entrée sur le site */
+@keyframes intro-drive {
+  0% { transform: translateX(-120vw); }
+  55% { transform: translateX(0); }
+  70% { transform: translateX(0); }
+  100% { transform: translateX(130vw); }
+}
+@keyframes intro-logo {
+  0%, 45% { opacity: 0; transform: translateY(14px) scale(0.96); }
+  62%, 88% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-8px) scale(1.02); }
+}
+@keyframes intro-out {
+  0%, 85% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+.intro { animation: intro-out 2.6s ease-in forwards; }
+.intro-car { animation: intro-drive 2.6s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.intro-logo { animation: intro-logo 2.6s ease-out forwards; }
+html.intro-vue .intro { display: none; }
+
+/* Texte en dégradé violet clair, lisible sur fond sombre */
+.text-violet-clair {
+  background-image: linear-gradient(90deg, #c4b5fd, #e879f9, #a78bfa, #f0abfc, #c4b5fd);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: violet-flow 8s linear infinite;
+}
+
 /* Étoiles cliquables : la note choisie et celles d'avant s'allument */
 .star-input label:hover,
 .star-input label:hover ~ label,
@@ -53,7 +118,9 @@
 
 /* Respecte les personnes qui désactivent les animations dans leur système */
 @media (prefers-reduced-motion: reduce) {
-  .bg-violet-anime, .text-violet-anime, .btn { animation: none; }
+  .bg-violet-anime, .text-violet-anime, .text-violet-clair, .btn, .wheel-spin, .car-float { animation: none; }
+  .violet-line { display: none; }
+  .intro { display: none; }
 }
 
 body {

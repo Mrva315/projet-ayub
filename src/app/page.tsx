@@ -2,9 +2,10 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import CarCard from "@/components/CarCard";
 import EarningsSimulator from "@/components/EarningsSimulator";
-import HeroIllustration from "@/components/HeroIllustration";
+import HeroCar from "@/components/HeroCar";
 import SearchBar from "@/components/SearchBar";
 import { Stars } from "@/components/Stars";
+import VioletLines from "@/components/VioletLines";
 import { listCities, searchCars } from "@/lib/cars";
 import { getCommissionRate } from "@/lib/db";
 import { CATEGORIES } from "@/lib/format";
@@ -41,39 +42,43 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       {/* ---------- Accueil ---------- */}
-      <section className="bg-violet-anime relative overflow-hidden px-4 pt-12 pb-16 text-white sm:pt-16 sm:pb-24">
-        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
-          <div>
+      <section className="bg-nuit relative overflow-hidden px-4 pt-12 pb-16 text-white sm:pt-16 sm:pb-24">
+        <VioletLines />
+        {/* Voiture en fond d'écran */}
+        <div className="pointer-events-none absolute inset-x-0 top-10 hidden px-4 lg:block" aria-hidden>
+          <div className="mx-auto max-w-6xl">
+            <HeroCar className="ml-auto w-[64%] translate-x-[10%] drop-shadow-[0_20px_60px_rgba(139,61,255,0.45)]" />
+          </div>
+        </div>
+        <div className="relative mx-auto max-w-6xl">
+          <div className="max-w-xl">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium backdrop-blur">
               <span className="h-2 w-2 rounded-full bg-emerald-300" /> Location entre particuliers
             </p>
             <h1 className="mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-6xl">
               La bonne voiture,
               <br />
-              <span className="text-fuchsia-200">juste à côté.</span>
+              <span className="text-violet-clair">juste à côté.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-brand-100">
+            <p className="mt-5 max-w-xl text-lg text-slate-300">
               Louez la voiture d&apos;un particulier près de chez vous, moins cher qu&apos;en agence.
               Ou rentabilisez la vôtre quand elle ne roule pas.
             </p>
+            <HeroCar id="hc-mobile" className="mt-6 w-full drop-shadow-[0_16px_40px_rgba(139,61,255,0.45)] lg:hidden" />
             {sp.compte === "supprime" && (
               <p className="mt-6 inline-block rounded-lg bg-white/15 px-4 py-2 text-sm">Votre compte a bien été supprimé. À bientôt peut-être !</p>
             )}
           </div>
-          <div className="hidden lg:block">
-            <HeroIllustration />
-          </div>
         </div>
-        <div className="mx-auto mt-10 max-w-6xl">
-          <div className="rounded-2xl bg-white/10 p-2 shadow-2xl shadow-black/20 backdrop-blur text-slate-900">
+        <div className="relative mx-auto mt-10 max-w-6xl lg:mt-24">
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-2 shadow-2xl shadow-brand-600/20 backdrop-blur text-slate-900">
             <SearchBar />
           </div>
           {cities.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-brand-100">Populaire :</span>
+              <span className="text-slate-400">Populaire :</span>
               {cities.slice(0, 8).map((c) => (
-                <Link key={c} href={`/recherche?ville=${encodeURIComponent(c)}`} className="rounded-full bg-white/15 px-3 py-1 hover:bg-white/25">
+                <Link key={c} href={`/recherche?ville=${encodeURIComponent(c)}`} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 hover:border-brand-500 hover:bg-brand-600/30">
                   {c}
                 </Link>
               ))}
@@ -152,12 +157,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       </section>
 
       {/* ---------- Propriétaires ---------- */}
-      <section className="bg-violet-anime px-4 py-16 text-white sm:py-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2">
+      <section className="bg-nuit relative overflow-hidden px-4 py-16 text-white sm:py-20">
+        <VioletLines />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2">
           <div>
-            <p className="text-sm font-semibold tracking-wide text-fuchsia-200 uppercase">Propriétaires</p>
+            <p className="text-sm font-semibold tracking-wide text-violet-clair uppercase">Propriétaires</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Votre voiture dort au parking ? Faites-la travailler.</h2>
-            <ul className="mt-6 space-y-3 text-brand-100">
+            <ul className="mt-6 space-y-3 text-slate-300">
               <li className="flex gap-3"><span>✓</span><span><strong className="text-white">Vous gardez le contrôle :</strong> vous fixez le prix, les dates, et acceptez chaque demande.</span></li>
               <li className="flex gap-3"><span>✓</span><span><strong className="text-white">Locataires vérifiés :</strong> permis et identité contrôlés, avis des autres propriétaires.</span></li>
               <li className="flex gap-3"><span>✓</span><span><strong className="text-white">Paiement automatique :</strong> l&apos;argent arrive sur votre compte bancaire après la location.</span></li>
