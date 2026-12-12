@@ -20,4 +20,7 @@ COPY --from=build /app/next.config.ts ./next.config.ts
 # Pas d'utilisateur restreint : les disques permanents (Railway, Render…) sont montés avec les droits root.
 RUN mkdir -p /data
 EXPOSE 3000
-CMD ["npm", "start"]
+COPY --from=build /app/start.mjs ./start.mjs
+# À chaque mise à jour, Railway arrête l'ancienne version (signal SIGTERM). Lancé via npm, cet
+# arrêt normal était signalé comme un « crash » : start.mjs démarre Next et s'arrête avec le code 0.
+CMD ["node", "start.mjs"]
