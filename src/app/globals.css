@@ -3,62 +3,82 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-brand-50: #fff3ee;
-  --color-brand-100: #ffe0d4;
-  --color-brand-500: #f0402a;
-  --color-brand-600: #d71920;
-  --color-brand-700: #a8121a;
 }
 
-/* Dégradé rouge animé : les couleurs glissent en continu */
-@keyframes accent-flow {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+/*
+ * Thème « cockpit » : noir pur, gris anthracite pour les panneaux, et un bleu glacier
+ * pour les témoins lumineux (liens, boutons, logo). Toutes les couleurs du site partent d'ici :
+ * changer l'accent = changer les --color-brand-*.
+ * Les gris « slate » sont inversés (50 = presque noir, 900 = presque blanc) pour que toutes
+ * les pages passent en sombre sans être réécrites.
+ */
+@theme {
+  --color-brand-50: #06141c;
+  --color-brand-100: #0b2230;
+  --color-brand-500: #4cc3f0;
+  --color-brand-600: #2aa9de;
+  --color-brand-700: #8fdcfa;
+
+  --color-slate-50: #0c0c0e;
+  --color-slate-100: #131316;
+  --color-slate-200: #1d1d21;
+  --color-slate-300: #2b2b30;
+  --color-slate-400: #6c6c75;
+  --color-slate-500: #8f8f98;
+  --color-slate-600: #a8a8b0;
+  --color-slate-700: #c6c6cc;
+  --color-slate-800: #dedee2;
+  --color-slate-900: #eeeef1;
+  --color-slate-950: #f8f8f9;
+
+  /* Pastilles et encadrés (attente, succès, erreur, info) : fond teinté sombre, texte clair */
+  --color-amber-50: #17110a;
+  --color-amber-100: #2a1d0b;
+  --color-amber-200: #3d2a10;
+  --color-amber-700: #f5b759;
+  --color-amber-800: #f8c879;
+  --color-amber-900: #fbd99c;
+  --color-emerald-50: #07150f;
+  --color-emerald-100: #0b2419;
+  --color-emerald-200: #123826;
+  --color-emerald-700: #4fd69c;
+  --color-emerald-800: #74e2b2;
+  --color-red-50: #1a0a0b;
+  --color-red-100: #2b0f11;
+  --color-red-200: #45171a;
+  --color-red-600: #ff6b6b;
+  --color-red-700: #ff8a8a;
+  --color-sky-50: #06141c;
+  --color-sky-200: #123447;
+  --color-sky-800: #8fdcfa;
 }
 
+/* Filet lumineux fixe (sous le menu, en haut du pied de page) */
 .bg-accent-anime {
-  background-image: linear-gradient(110deg, #b3121c, #e3202b, #f2541f, #ff9a1a, #f2541f, #e3202b);
-  background-size: 300% 300%;
-  animation: accent-flow 12s ease-in-out infinite;
+  background-image: linear-gradient(90deg, transparent, rgba(76, 195, 240, 0.55) 50%, transparent);
 }
 
 .text-accent {
-  background-image: linear-gradient(90deg, #e3202b, #f2541f, #ff8a1a, #f2541f, #e3202b);
-  background-size: 300% 100%;
+  background-image: linear-gradient(90deg, #8fdcfa, #4cc3f0);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: accent-flow 8s linear infinite;
 }
 
-/* Traînées de lumière (feux arrière rouges, phares blancs) qui traversent l'écran (composant LightLines) */
-@keyframes line-run {
-  from { transform: translateX(-110%); }
-  to { transform: translateX(calc(100vw + 110%)); }
-}
-@keyframes line-run-rev {
-  from { transform: translateX(calc(100vw + 110%)); }
-  to { transform: translateX(-110%); }
-}
-.light-line {
-  position: absolute;
-  left: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #9a1018 25%, #e3202b 55%, #ff8a1a 90%, transparent);
-  box-shadow: 0 0 12px 1px rgba(227, 32, 40, 0.55);
-  animation: line-run 8s linear infinite;
-  will-change: transform;
-}
-.light-line-rev {
-  background: linear-gradient(270deg, transparent, rgba(255,255,255,0.25) 30%, rgba(255,255,255,0.85) 75%, #ffffff 92%, transparent);
-  box-shadow: 0 0 10px 1px rgba(255, 255, 255, 0.35);
-  animation-name: line-run-rev;
-}
-
-/* Fond nuit (noir graphite) des sections sombres */
+/* Sections sombres : noir pur avec une lueur fixe très discrète */
 .bg-nuit {
-  background: radial-gradient(120% 80% at 70% 0%, #1c1c1f 0%, #0c0c0d 55%, #050505 100%);
+  background: radial-gradient(70% 60% at 75% 0%, rgba(76, 195, 240, 0.07) 0%, transparent 70%), #000;
+}
+
+/* Halo de cockpit : lueur bleutée immobile en haut de l'écran, comme l'éclairage d'un tableau de bord */
+.halo-cockpit {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 50% -10%, rgba(76, 195, 240, 0.10) 0%, transparent 70%),
+    radial-gradient(40% 35% at 100% 100%, rgba(76, 195, 240, 0.04) 0%, transparent 70%);
 }
 
 /* Photo d'accueil : léger travelling continu, comme une caméra qui suit la voiture */
@@ -90,12 +110,10 @@ html.intro-vue .intro { display: none; }
 
 /* Texte en dégradé rouge clair, lisible sur fond sombre */
 .text-accent-clair {
-  background-image: linear-gradient(90deg, #ff6a3d, #ffb35c, #ff4d2e, #ffc67a, #ff6a3d);
-  background-size: 300% 100%;
+  background-image: linear-gradient(90deg, #ffffff, #8fdcfa 60%, #4cc3f0);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: accent-flow 8s linear infinite;
 }
 
 /* Étoiles cliquables : la note choisie et celles d'avant s'allument */
@@ -106,53 +124,65 @@ html.intro-vue .intro { display: none; }
   color: #fbbf24;
 }
 .star-input label:has(:focus-visible) {
-  outline: 2px solid #ef2b2d;
+  outline: 2px solid #4cc3f0;
   border-radius: 4px;
 }
 
 /* Pages légales */
-.legal h2 { font-size: 1.15rem; font-weight: 700; margin: 1.75rem 0 0.5rem; color: #111113; }
+.legal h2 { font-size: 1.15rem; font-weight: 700; margin: 1.75rem 0 0.5rem; color: #eeeef1; }
 .legal h2:first-child { margin-top: 0; }
-.legal p, .legal li { font-size: 0.95rem; line-height: 1.65; color: #374151; }
+.legal p, .legal li { font-size: 0.95rem; line-height: 1.65; color: #b4b4bc; }
 .legal p + p { margin-top: 0.6rem; }
 .legal ul { list-style: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
 
 /* Respecte les personnes qui désactivent les animations dans leur système */
 @media (prefers-reduced-motion: reduce) {
-  .bg-accent-anime, .text-accent, .text-accent-clair, .btn, .hero-pan, .intro-car { animation: none; }
-  .light-line { display: none; }
+  .hero-pan, .intro-car { animation: none; }
   .intro { display: none; }
 }
 
-body {
-  background: #f5f5f6;
-  color: #111113;
+html {
+  color-scheme: dark; /* calendriers, heures et barres de défilement en sombre */
+  background: #000;
 }
+body {
+  background: transparent; /* laisse voir le halo fixe posé sous le contenu */
+  color: #eeeef1;
+}
+::selection { background: rgba(76, 195, 240, 0.35); }
+
+/*
+ * Panneaux : le « blanc » des anciennes cartes devient un anthracite très sombre.
+ * (Règles hors couche : elles passent devant les classes Tailwind.)
+ */
+.bg-white, .hover\:bg-white:hover { background-color: #0b0b0d; }
+.bg-white\/90 { background-color: rgba(0, 0, 0, 0.82); }
+.bg-white\/80 { background-color: rgba(0, 0, 0, 0.7); }
 
 /* Styles de formulaire réutilisables */
 @layer components {
   .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+    @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+    background-color: #08080a;
   }
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-500/30 transition hover:shadow-md hover:shadow-brand-500/40 disabled:opacity-50;
-    background-image: linear-gradient(110deg, #d71920, #e8382a, #f46a1f, #e3202b);
-    background-size: 250% 100%;
-    animation: accent-flow 6s ease-in-out infinite;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-black shadow-sm shadow-brand-500/20 transition hover:shadow-md hover:shadow-brand-500/35 hover:brightness-110 disabled:opacity-50;
+    background-image: linear-gradient(180deg, #7ad6f7, #3fb8e8);
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-100;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-semibold text-red-600 transition hover:bg-red-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-red-600 transition hover:bg-red-50;
   }
   .btn-success {
     @apply inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700;
   }
   .card {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+    @apply rounded-2xl border border-slate-200 shadow-sm shadow-black;
+    background-color: #0b0b0d;
   }
 }

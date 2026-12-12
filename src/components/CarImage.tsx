@@ -1,14 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
 
 const COLORS: Record<string, string> = {
-  Citadine: "#d71920",
+  Citadine: "#2aa9de",
   Compacte: "#0f9d8a",
-  Berline: "#3b3f4a",
+  Berline: "#6b7280",
   SUV: "#b45309",
   Monospace: "#475569",
   Utilitaire: "#64748b",
   Cabriolet: "#db2777",
-  Luxe: "#111827",
+  Luxe: "#9ca3af",
 };
 
 /** Photo de la voiture, ou une illustration si le propriétaire n'en a pas encore mis. */
@@ -32,11 +32,11 @@ export default function CarImage({
       />
     );
   }
-  const color = COLORS[category] ?? "#d71920";
+  const color = COLORS[category] ?? "#2aa9de";
   return (
     <div
       className={`relative grid h-full w-full place-items-center overflow-hidden ${className}`}
-      style={{ background: `radial-gradient(120% 90% at 50% 15%, #ffffff 0%, ${color}1f 55%, ${color}40 100%)` }}
+      style={{ background: `radial-gradient(120% 90% at 50% 15%, #16161a 0%, ${color}1f 55%, ${color}40 100%)` }}
       role="img"
       aria-label={alt}
     >

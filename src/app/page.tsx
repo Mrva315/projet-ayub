@@ -69,7 +69,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <br />
               <span className="text-accent-clair">juste à côté.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-slate-300">
+            <p className="mt-5 max-w-xl text-lg text-white/70">
               Louez la voiture d&apos;un particulier près de chez vous, moins cher qu&apos;en agence.
               Ou rentabilisez la vôtre quand elle ne roule pas.
             </p>
@@ -177,7 +177,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <div>
             <p className="text-sm font-semibold tracking-wide text-accent-clair uppercase">Propriétaires</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Votre voiture dort au parking ? Faites-la travailler.</h2>
-            <ul className="mt-6 space-y-3 text-slate-300">
+            <ul className="mt-6 space-y-3 text-white/70">
               <li className="flex gap-3"><span>✓</span><span><strong className="text-white">Vous gardez le contrôle :</strong> vous fixez le prix, les dates, et acceptez chaque demande.</span></li>
               <li className="flex gap-3"><span>✓</span><span><strong className="text-white">Locataires vérifiés :</strong> permis et identité contrôlés, avis des autres propriétaires.</span></li>
               <li className="flex gap-3"><span>✓</span><span><strong className="text-white">Paiement automatique :</strong> l&apos;argent arrive sur votre compte bancaire après la location.</span></li>
@@ -212,10 +212,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       {/* ---------- Dernier appel ---------- */}
       <section className="mx-auto max-w-6xl px-4 pb-16">
-        <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-slate-900 p-8 text-center text-white sm:p-12 md:flex-row md:text-left">
+        <div className="flex flex-col items-center justify-between gap-6 rounded-3xl border border-slate-200 bg-nuit p-8 text-center text-white sm:p-12 md:flex-row md:text-left">
           <div>
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Prêt à prendre la route ?</h2>
-            <p className="mt-2 text-slate-300">Trouvez une voiture près de chez vous en quelques clics.</p>
+            <p className="mt-2 text-white/70">Trouvez une voiture près de chez vous en quelques clics.</p>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/recherche" className="btn px-6 py-3 text-base">Trouver une voiture</Link>

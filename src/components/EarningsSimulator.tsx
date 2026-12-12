@@ -10,7 +10,7 @@ export default function EarningsSimulator({ commissionRate }: { commissionRate: 
   const monthly = Math.round(price * days * (1 - commissionRate));
   const fmt = (n: number) => n.toLocaleString("fr-FR") + " €";
   return (
-    <div className="rounded-3xl bg-white p-6 text-slate-900 shadow-2xl shadow-black/20 sm:p-8">
+    <div className="rounded-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl shadow-black sm:p-8">
       <p className="text-sm font-semibold text-brand-600">Simulateur de gains</p>
       <div className="mt-5 space-y-6">
         <div>

@@ -1,5 +1,5 @@
 /*
- * Logo MTL Location : monogramme « MTL » blanc qui déborde d'un cercle dégradé rouge-orange,
+ * Logo MTL Location : monogramme « MTL » blanc qui déborde d'un cercle dégradé bleu glacier (thème cockpit),
  * avec « MTL / LOCATION » en lettres fines à côté. Dessin vectoriel : net à toutes les tailles.
  */
 
@@ -21,9 +21,9 @@ export function LogoMark({ size = 40, className = "", id = "mtl-g" }: { size?: n
     <svg width={size} height={size} viewBox="368 150 420 420" className={className} aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#e3202b" />
-          <stop offset="0.55" stopColor="#f2541f" />
-          <stop offset="1" stopColor="#ff9a1a" />
+          <stop offset="0" stopColor="#0f6f9c" />
+          <stop offset="0.55" stopColor="#2aa9de" />
+          <stop offset="1" stopColor="#8fdcfa" />
         </linearGradient>
       </defs>
       <circle cx="575" cy="358" r="198" fill={`url(#${id})`} />
@@ -38,8 +38,8 @@ export default function Logo({ size = 40, light = false, id }: { size?: number; 
     <span className="flex items-center gap-2.5">
       <LogoMark size={size} id={id} />
       <span className="flex flex-col leading-none">
-        <span className={`text-[1.35rem] font-medium tracking-[0.12em] ${light ? "text-white" : "text-[#d9222e]"}`}>MTL</span>
-        <span className={`mt-1 text-[0.58rem] font-medium tracking-[0.42em] ${light ? "text-white/80" : "text-[#d9222e]"}`}>LOCATION</span>
+        <span className={`text-[1.35rem] font-medium tracking-[0.12em] ${light ? "text-white" : "text-[#8fdcfa]"}`}>MTL</span>
+        <span className={`mt-1 text-[0.58rem] font-medium tracking-[0.42em] ${light ? "text-white/80" : "text-[#8fdcfa]"}`}>LOCATION</span>
       </span>
     </span>
   );
