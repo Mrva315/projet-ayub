@@ -26,7 +26,7 @@ export const LEGAL: {
   registration: null,
   vat: null,
   publisher: null,
-  contactEmail: null,
+  contactEmail: "contact@pavillonparis.com",
   host: "Railway Corporation, 548 Market St PMB 68956, San Francisco, CA 94104, États-Unis — railway.com",
   mediator: null,
   insurer: null,
