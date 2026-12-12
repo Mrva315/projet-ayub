@@ -11,12 +11,14 @@ import { PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL } from "@/lib/format";
 import { paymentMode, payoutAmount } from "@/lib/payments";
 import { requireAdmin } from "@/lib/auth";
 import { all, get, getCommissionRate } from "@/lib/db";
-import { dateFr, euros } from "@/lib/format";
+import { BOOKING_STATUS_LABEL, dateFr, euros } from "@/lib/format";
+import BarChart from "@/components/admin/BarChart";
+import { PERIODS, allTime, isPeriod, periodTotals, statusBreakdown, timeSeries, todo, topCars, type Period } from "@/lib/dashboard";
 
 export const metadata = { title: "Administration" };
 
 const TABS = [
-  ["apercu", "Aperçu"],
+  ["apercu", "Tableau de bord"],
   ["annonces", "Annonces"],
   ["reservations", "Réservations"],
   ["utilisateurs", "Utilisateurs"],
@@ -47,7 +49,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </nav>
       <Alert message={sp.ok} tone="success" />
       <Alert message={sp.erreur} />
-      {tab === "apercu" && <Overview />}
+      {tab === "apercu" && <Dashboard period={isPeriod(sp.periode) ? sp.periode : "30j"} />}
       {tab === "annonces" && <Listings />}
       {tab === "reservations" && <Bookings />}
       {tab === "utilisateurs" && <Users />}
@@ -62,22 +64,155 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   );
 }
 
-function Overview() {
-  const n = (sql: string) => get<{ n: number }>(sql)!.n;
-  const money = get<{ volume: number; commission: number }>(
-    "SELECT COALESCE(SUM(total),0) AS volume, COALESCE(SUM(commission),0) AS commission FROM bookings WHERE status IN ('accepted','completed')",
-  )!;
+/* ---------- Tableau de bord ---------- */
+
+function Dashboard({ period }: { period: Period }) {
+  const series = timeSeries(period);
+  const { current, previous } = periodTotals(period);
+  const statuses = statusBreakdown(period);
+  const cars = topCars(period);
+  const t = todo();
+  const total = allTime();
+  const maxStatus = Math.max(1, ...statuses.map((s) => s.n));
+  const per = PERIODS[period].label;
+
+  const actions: [number, string, string][] = [
+    [t.listings, "annonce(s) à valider", "annonces"],
+    [t.disputes, "litige(s) à traiter", "litiges"],
+    [t.tickets, "demande(s) au support", "support"],
+    [t.identities, "vérification(s) de permis en cours", "utilisateurs"],
+    [t.bookings, "réservation(s) en attente du propriétaire", "reservations"],
+    [t.emailErrors, "email(s) en échec (7 jours)", "emails"],
+  ];
+  const pending = actions.filter(([n]) => n > 0);
+
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      <Stat label="Utilisateurs" value={n("SELECT COUNT(*) AS n FROM users")} />
-      <Stat label="Voitures en ligne" value={n("SELECT COUNT(*) AS n FROM cars WHERE status='approved'")} />
-      <Stat label="Annonces à valider" value={n("SELECT COUNT(*) AS n FROM cars WHERE status='pending'")} />
-      <Stat label="Réservations en attente" value={n("SELECT COUNT(*) AS n FROM bookings WHERE status='pending'")} />
-      <Stat label="Volume des locations confirmées" value={euros(money.volume)} />
-      <Stat label="Commissions de la plateforme" value={euros(money.commission)} />
-      <Stat label="Demandes support en attente" value={n("SELECT COUNT(*) AS n FROM tickets WHERE status='open'")} />
-      <Stat label="Litiges à traiter" value={n("SELECT COUNT(*) AS n FROM disputes WHERE status IN ('open','in_progress')")} />
-      <Stat label="Emails envoyés (7 jours)" value={n("SELECT COUNT(*) AS n FROM emails WHERE created_at >= datetime('now','-7 days')")} />
+    <div className="space-y-6">
+      {/* Période */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-500">
+          Mode de paiement : <strong className="text-slate-800">{paymentMode() === "live" ? "réel" : paymentMode() === "test" ? "test Stripe" : "simulation"}</strong>
+        </p>
+        <div className="flex rounded-lg border border-slate-200 p-1 text-sm">
+          {(Object.keys(PERIODS) as Period[]).map((k) => (
+            <Link key={k} href={`/admin?onglet=apercu&periode=${k}`}
+              className={`rounded-md px-3 py-1.5 font-semibold ${k === period ? "bg-brand-600 text-black" : "text-slate-600 hover:bg-slate-100"}`}>
+              {PERIODS[k].label}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* À traiter */}
+      <section className={`card p-5 ${pending.length ? "border-amber-200" : ""}`}>
+        <h2 className="font-semibold">{pending.length ? "⚠️ À traiter" : "✅ Rien à traiter"}</h2>
+        {pending.length ? (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {pending.map(([n, label, tab]) => (
+              <li key={tab + label}>
+                <Link href={`/admin?onglet=${tab}`} className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-800 hover:bg-amber-100">
+                  <strong>{n}</strong> {label} →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-sm text-slate-500">Aucune annonce, litige ni demande en attente.</p>
+        )}
+      </section>
+
+      {/* Chiffres de la période */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Kpi label={`Commissions (${per})`} value={euros(current.commission)} now={current.commission} before={previous.commission} />
+        <Kpi label={`Volume des locations (${per})`} value={euros(current.volume)} now={current.volume} before={previous.volume} />
+        <Kpi label={`Réservations confirmées (${per})`} value={current.bookings.toLocaleString("fr-FR")} now={current.bookings} before={previous.bookings} />
+        <Kpi label={`Nouveaux inscrits (${per})`} value={current.users.toLocaleString("fr-FR")} now={current.users} before={previous.users} />
+      </div>
+
+      {/* Graphiques */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <BarChart title={`Commissions ${period === "12m" ? "par mois" : "par jour"}`} format="euros" unit="de commission"
+          data={series.map((p) => ({ label: p.label, value: p.commission }))} />
+        <BarChart title={`Réservations confirmées ${period === "12m" ? "par mois" : "par jour"}`} format="count" unit="réservation(s)"
+          data={series.map((p) => ({ label: p.label, value: p.bookings }))} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Statuts */}
+        <section className="card p-5">
+          <h2 className="font-semibold">Demandes par statut ({per})</h2>
+          {statuses.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">Aucune demande sur la période.</p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {statuses.map((s) => (
+                <li key={s.status} className="grid grid-cols-[9rem_1fr_2.5rem] items-center gap-3 text-sm">
+                  <span className="text-slate-600">{BOOKING_STATUS_LABEL[s.status] ?? s.status}</span>
+                  <span className="h-2.5 rounded-r bg-slate-100">
+                    <span className="block h-full rounded-r" style={{ width: `${(s.n / maxStatus) * 100}%`, background: "#2aa9de" }} />
+                  </span>
+                  <span className="text-right font-semibold tabular-nums">{s.n}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Top voitures */}
+        <section className="card p-5">
+          <h2 className="font-semibold">Voitures qui rapportent le plus ({per})</h2>
+          {cars.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">Aucune location confirmée sur la période.</p>
+          ) : (
+            <table className="mt-3 w-full text-left text-sm">
+              <thead className="text-slate-500">
+                <tr><th className="py-1.5 font-medium">Voiture</th><th className="py-1.5 text-right font-medium">Loc.</th>
+                  <th className="py-1.5 text-right font-medium">Volume</th><th className="py-1.5 text-right font-medium">Commission</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {cars.map((c) => (
+                  <tr key={c.id}>
+                    <td className="py-2">
+                      <Link href={`/voitures/${c.id}`} className="font-medium hover:underline">{c.brand} {c.model}</Link>
+                      <div className="text-xs text-slate-500">{c.city} · {c.owner}</div>
+                    </td>
+                    <td className="py-2 text-right tabular-nums">{c.bookings}</td>
+                    <td className="py-2 text-right tabular-nums">{euros(c.volume)}</td>
+                    <td className="py-2 text-right font-semibold tabular-nums">{euros(c.commission)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </div>
+
+      {/* Depuis le début */}
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-slate-500 uppercase">Depuis le lancement</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Utilisateurs" value={total.users.toLocaleString("fr-FR")} />
+          <Stat label="Voitures en ligne" value={total.cars.toLocaleString("fr-FR")} />
+          <Stat label="Volume des locations" value={euros(total.volume)} />
+          <Stat label="Commissions encaissées" value={euros(total.commission)} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Chiffre clé avec son évolution par rapport à la période précédente. */
+function Kpi({ label, value, now, before }: { label: string; value: string; now: number; before: number }) {
+  const diff = before > 0 ? Math.round(((now - before) / before) * 100) : null;
+  return (
+    <div className="card p-4">
+      <div className="text-sm text-slate-500">{label}</div>
+      <div className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{value}</div>
+      <div className="mt-1 text-xs text-slate-500">
+        {diff === null
+          ? now > 0 ? "Nouveau sur la période" : "Pas encore d'activité"
+          : <><span className={diff >= 0 ? "text-emerald-700" : "text-red-600"}>{diff >= 0 ? "▲" : "▼"} {Math.abs(diff)} %</span> vs période précédente</>}
+      </div>
     </div>
   );
 }
