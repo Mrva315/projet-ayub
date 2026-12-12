@@ -379,10 +379,26 @@ function ensureAdmin(db: DatabaseSync) {
   db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('commission_rate', ?)").run(String(DEFAULT_COMMISSION_RATE));
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD ?? "";
-  if (!email) return;
-  if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) return;
+  if (!email) {
+    console.warn("[démarrage] ADMIN_EMAIL n'est pas défini : aucun compte administrateur n'est créé.");
+    return;
+  }
   if (password.length < 12) {
     console.warn("[démarrage] Administrateur non créé : ADMIN_PASSWORD doit faire au moins 12 caractères.");
+    return;
+  }
+  const existing = db.prepare("SELECT id, role FROM users WHERE email = ?").get(email) as { id: number; role: string } | undefined;
+  if (existing?.role === "admin") {
+    console.log(`[démarrage] Compte administrateur présent : ${email}`);
+    return;
+  }
+  if (existing) {
+    // Un compte ordinaire existe déjà avec cet email (inscription normale) : il devient administrateur.
+    // Son mot de passe devient celui d'ADMIN_PASSWORD et ses sessions sont fermées, pour que seul
+    // le détenteur des variables de l'hébergeur puisse s'y connecter.
+    db.prepare("UPDATE users SET role = 'admin', suspended = 0, password_hash = ? WHERE id = ?").run(hashPassword(password), existing.id);
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").run(existing.id);
+    console.log(`[démarrage] Compte existant passé administrateur : ${email}`);
     return;
   }
   db.prepare("INSERT INTO users (email, password_hash, name, role, accepted_terms_at) VALUES (?, ?, 'Administrateur', 'admin', datetime('now'))")
