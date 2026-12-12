@@ -35,13 +35,15 @@ export default function BarChart({
     format === "euros"
       ? (v / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: v % 100 ? 2 : 0 })
       : v.toLocaleString("fr-FR");
-  const max = niceMax(Math.max(...data.map((d) => d.value)));
+  const peak = Math.max(0, ...data.map((d) => d.value));
+  // Axe lisible : au moins 10 € pour les montants, au moins 2 pour les nombres (graduations entières).
+  const max = niceMax(Math.max(peak, format === "euros" ? 1000 : 2));
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
   const step = plotW / data.length;
   const barW = Math.max(2, Math.min(28, step - 2));
   const y = (v: number) => PAD.top + plotH - (v / max) * plotH;
-  const ticks = [0, max / 2, max];
+  const ticks = format === "count" && max % 2 ? [0, max] : [0, max / 2, max];
   const labelEvery = Math.ceil(data.length / 8);
   const total = data.reduce((s, d) => s + d.value, 0);
   const h = hover !== null ? data[hover] : null;
@@ -53,6 +55,11 @@ export default function BarChart({
         <span className="text-sm text-slate-500">Total : <strong className="text-slate-900">{fmt(total)}</strong></span>
       </figcaption>
 
+      {total === 0 ? (
+        <p className="mt-3 grid h-40 place-items-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500">
+          Pas encore de données sur cette période.
+        </p>
+      ) : (
       <div className="relative mt-3">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${title}, total ${fmt(total)}`}
           onMouseLeave={() => setHover(null)}>
@@ -103,7 +110,9 @@ export default function BarChart({
           </div>
         )}
       </div>
+      )}
 
+      {total > 0 && (
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-slate-500 hover:text-slate-800">Voir les valeurs en tableau</summary>
         <div className="mt-2 max-h-60 overflow-y-auto">
@@ -116,6 +125,7 @@ export default function BarChart({
           </table>
         </div>
       </details>
+      )}
     </figure>
   );
 }
