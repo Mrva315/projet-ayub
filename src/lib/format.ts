@@ -65,6 +65,7 @@ export const CATEGORIES = [
   "Monospace",
   "Utilitaire",
   "Cabriolet",
+  "Sportive",
   "Luxe",
 ] as const;
 

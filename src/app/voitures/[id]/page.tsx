@@ -1,3 +1,4 @@
+import { MIN_LICENSE_YEARS, licenseYearsFor } from "@/lib/identity";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contactOwner } from "@/app/actions/messages";
@@ -140,6 +141,11 @@ export default async function CarPage({ params, searchParams }: PageProps<"/voit
               <p className="-mt-2 mb-4 text-sm font-semibold text-emerald-700">⚡ Réservation instantanée : confirmée dès le paiement</p>
             )}
             <Alert message={sp.erreur} />
+            {licenseYearsFor(car.category) > MIN_LICENSE_YEARS && (
+              <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                🏁 Voiture {car.category.toLowerCase()} : permis de conduire depuis au moins <strong>{licenseYearsFor(car.category)} ans</strong> requis.
+              </p>
+            )}
             {isOwner ? (
               <div className="space-y-3 text-sm text-slate-600">
                 <p>C&apos;est votre voiture.</p>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Alert, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { dateFr } from "@/lib/format";
-import { MIN_AGE, MIN_LICENSE_YEARS, identityOf, syncIdentity } from "@/lib/identity";
+import { MIN_LICENSE_YEARS, SPORT_LICENSE_YEARS, identityOf, syncIdentity } from "@/lib/identity";
 import { paymentMode } from "@/lib/payments";
 
 export const metadata = { title: "Vérifier mon permis" };
@@ -66,8 +66,8 @@ export default async function VerificationPage({ searchParams }: PageProps<"/com
           <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
             <li>Prenez votre <strong>permis de conduire</strong> en photo (recto et verso).</li>
             <li>Faites un <strong>selfie</strong> : Stripe vérifie que c&apos;est bien vous.</li>
-            <li>C&apos;est validé automatiquement si vous avez au moins <strong>{MIN_AGE} ans</strong> et le permis depuis
-              au moins <strong>{MIN_LICENSE_YEARS} ans</strong>.</li>
+            <li>C&apos;est validé automatiquement si vous avez le permis depuis au moins <strong>{MIN_LICENSE_YEARS} ans</strong>
+              ({SPORT_LICENSE_YEARS} ans pour les voitures de sport et de luxe).</li>
           </ol>
           <p className="text-xs text-slate-500">
             Sur ordinateur, Stripe vous proposera de continuer sur votre téléphone pour les photos. Vos documents sont

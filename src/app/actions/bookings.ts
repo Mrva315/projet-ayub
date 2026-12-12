@@ -1,5 +1,6 @@
 "use server";
 
+import { identityOf, licenseRefusalFor } from "@/lib/identity";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getCar, isCarAvailable } from "@/lib/cars";
@@ -36,6 +37,9 @@ export async function createBooking(formData: FormData) {
   // Permis vérifié obligatoire avant la première location ; on revient ensuite sur la voiture avec les mêmes dates.
   if (user.identity_status !== "verified")
     redirect(`/compte/verification?suite=${encodeURIComponent(`${page}?debut=${s}&fin=${e}`)}`);
+  // Voitures de sport et de luxe : permis plus ancien exigé.
+  const tooRecent = licenseRefusalFor(car.category, identityOf(user.id).license_issued);
+  if (tooRecent) fail(tooRecent);
 
   const rate = getCommissionRate();
   const { total, commission, ownerAmount } = computePrice(car.price_per_day, days, rate);

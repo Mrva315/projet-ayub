@@ -9,15 +9,35 @@ import { paymentMode, stripe } from "./payments";
  * Vérification d'identité et du permis de conduire des locataires (Stripe Identity) :
  * le locataire photographie son permis et prend un selfie ; Stripe vérifie que le document est
  * authentique et que c'est bien la même personne, puis renvoie sa date de naissance et la date
- * d'obtention du permis. On applique ensuite nos règles (âge, ancienneté du permis).
+ * d'obtention du permis. On applique ensuite nos règles (ancienneté du permis, selon la voiture).
  *
  * Sans clé Stripe : mode simulation (le locataire indique lui-même ses dates).
  */
 
-/** Âge minimum pour louer. */
-export const MIN_AGE = 21;
-/** Ancienneté minimum du permis, en années (fin de la période « jeune conducteur »). */
+/** Ancienneté minimum du permis, en années, pour louer une voiture « normale ». */
 export const MIN_LICENSE_YEARS = 2;
+/** Ancienneté minimum du permis pour les voitures de sport et de luxe. */
+export const SPORT_LICENSE_YEARS = 4;
+/** Catégories qui demandent un permis plus ancien. */
+export const SPORT_CATEGORIES = ["Sportive", "Luxe"] as const;
+
+/** Ancienneté de permis exigée pour une catégorie de voiture. */
+export function licenseYearsFor(category: string) {
+  return (SPORT_CATEGORIES as readonly string[]).includes(category) ? SPORT_LICENSE_YEARS : MIN_LICENSE_YEARS;
+}
+
+/**
+ * Le locataire a-t-il le permis depuis assez longtemps pour cette voiture ?
+ * Renvoie le motif de refus, ou null. Sans date d'obtention connue (validation manuelle par l'admin),
+ * on fait confiance à la décision de l'admin.
+ */
+export function licenseRefusalFor(category: string, licenseIssued: string | null) {
+  const years = licenseYearsFor(category);
+  if (!licenseIssued || years <= MIN_LICENSE_YEARS) return null;
+  return yearsBetween(licenseIssued, todayIso()) < years
+    ? `Cette voiture (${category}) demande le permis depuis au moins ${years} ans.`
+    : null;
+}
 
 export const IDENTITY_STATUS_LABEL: Record<string, string> = {
   none: "Non vérifiée",
@@ -45,13 +65,8 @@ export function yearsBetween(from: string, to: string) {
 }
 
 /** Applique nos règles de location. Renvoie le motif de refus, ou null si tout est bon. */
-export function checkRules(
-  d: { birth: string | null; issued: string | null; expires: string | null },
-  birthKnown = true,
-): string | null {
+export function checkRules(d: { issued: string | null; expires: string | null }): string | null {
   const today = todayIso();
-  if (birthKnown && !d.birth) return "Date de naissance illisible sur le permis.";
-  if (d.birth && yearsBetween(d.birth, today) < MIN_AGE) return `Il faut avoir au moins ${MIN_AGE} ans pour louer.`;
   if (!d.issued) return "Date d'obtention du permis illisible.";
   if (yearsBetween(d.issued, today) < MIN_LICENSE_YEARS)
     return `Il faut avoir le permis depuis au moins ${MIN_LICENSE_YEARS} ans pour louer.`;
@@ -59,8 +74,8 @@ export function checkRules(
   return null;
 }
 
-function saveResult(userId: number, d: { birth: string | null; issued: string | null; expires: string | null }, birthKnown = true) {
-  const refusal = checkRules(d, birthKnown);
+function saveResult(userId: number, d: { birth: string | null; issued: string | null; expires: string | null }) {
+  const refusal = checkRules(d);
   run(
     `UPDATE users SET identity_status = ?, identity_error = ?, birth_date = ?, license_issued = ?, license_expires = ?,
        identity_verified_at = CASE WHEN ? IS NULL THEN datetime('now') ELSE NULL END WHERE id = ?`,
@@ -103,8 +118,7 @@ export async function syncIdentity(sessionId: string) {
   if (s.status === "verified" && s.last_verification_report) {
     const reportId = typeof s.last_verification_report === "string" ? s.last_verification_report : s.last_verification_report.id;
     // La date de naissance est une donnée sensible : Stripe ne la donne qu'à une clé restreinte dédiée
-    // (STRIPE_IDENTITY_KEY, droit « Identity : lecture des résultats sensibles »). Sans elle, on contrôle
-    // l'authenticité du permis, le selfie et l'ancienneté du permis, mais pas l'âge exact.
+    // (STRIPE_IDENTITY_KEY). Elle n'est pas nécessaire : seule l'ancienneté du permis compte.
     const sensitiveKey = process.env.STRIPE_IDENTITY_KEY;
     const r: Stripe.Identity.VerificationReport = sensitiveKey
       ? await new StripeSdk(sensitiveKey).identity.verificationReports.retrieve(reportId, {
@@ -113,7 +127,7 @@ export async function syncIdentity(sessionId: string) {
       : await stripe().identity.verificationReports.retrieve(reportId);
     const refusal = saveResult(userId, {
       birth: isoOf(r.document?.dob), issued: isoOf(r.document?.issued_date), expires: isoOf(r.document?.expiration_date),
-    }, !!sensitiveKey);
+    });
     await notify(userId, refusal);
   } else if (s.status === "requires_input") {
     // Document refusé ou parcours abandonné : le locataire peut réessayer.

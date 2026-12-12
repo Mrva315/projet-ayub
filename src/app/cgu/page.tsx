@@ -2,7 +2,7 @@ import LegalPage from "@/components/LegalPage";
 import { getCommissionRate } from "@/lib/db";
 import { DISPUTE_WINDOW_DAYS } from "@/lib/disputes";
 import { FREE_CANCELLATION_DAYS, LATE_CANCELLATION_REFUND, PAYOUT_DELAY_DAYS } from "@/lib/payments";
-import { MIN_AGE, MIN_LICENSE_YEARS } from "@/lib/identity";
+import { MIN_LICENSE_YEARS, SPORT_CATEGORIES, SPORT_LICENSE_YEARS } from "@/lib/identity";
 import { REVIEW_WINDOW_DAYS } from "@/lib/reviews";
 import { LEGAL, SITE_NAME } from "@/lib/site";
 
@@ -23,7 +23,8 @@ export default function CguPage() {
       <h2>2. Inscription</h2>
       <ul>
         <li>Il faut être majeur et fournir des informations exactes.</li>
-        <li>Pour louer, il faut avoir au moins {MIN_AGE} ans et un permis de conduire valide obtenu depuis au moins {MIN_LICENSE_YEARS} ans.
+        <li>Pour louer, il faut un permis de conduire valide obtenu depuis au moins {MIN_LICENSE_YEARS} ans
+          ({SPORT_LICENSE_YEARS} ans pour les voitures des catégories {SPORT_CATEGORIES.join(" et ")}).
           Avant sa première location, le Locataire fait vérifier son permis en ligne (photo du permis et selfie) par notre prestataire Stripe.
           Le permis original est présenté au Propriétaire à la remise des clés.</li>
         <li>Le compte est personnel ; vous êtes responsable de la confidentialité de votre mot de passe.</li>
