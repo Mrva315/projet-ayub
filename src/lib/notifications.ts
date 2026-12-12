@@ -176,6 +176,18 @@ Montant qui vous revient : ${euros(b.owner_amount)}.
 Un dégât ou un problème ? Ouvrez un litige sous 7 jours : ${link("/proprietaire#demandes")}`, "automatique");
 }
 
+/** L'annonce n'a pas passé les contrôles automatiques : l'admin doit la vérifier. */
+export async function carNeedsReview(carId: number, problems: string[]) {
+  const c = get<{ brand: string; model: string; city: string; owner: string }>(
+    "SELECT c.brand, c.model, c.city, u.name AS owner FROM cars c JOIN users u ON u.id = c.owner_id WHERE c.id = ?", carId);
+  if (!c) return;
+  await emailAdmins(`Annonce à vérifier : ${carName(c)}`, `${c.owner} a publié une ${carName(c)} à ${c.city}.
+Elle n'a pas été mise en ligne automatiquement, car :
+${problems.map((p) => `• ${p}`).join("\n")}
+
+À vérifier ici : ${link("/admin?onglet=annonces")}`, "admin");
+}
+
 export async function carSubmitted(carId: number) {
   const c = get<{ brand: string; model: string; city: string; owner: string }>(
     "SELECT c.brand, c.model, c.city, u.name AS owner FROM cars c JOIN users u ON u.id = c.owner_id WHERE c.id = ?", carId);

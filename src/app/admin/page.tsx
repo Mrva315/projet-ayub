@@ -219,8 +219,8 @@ function Kpi({ label, value, now, before }: { label: string; value: string; now:
 
 function Listings() {
   const cars = all<{ id: number; brand: string; model: string; year: number; city: string; category: string;
-    price_per_day: number; status: string; owner_name: string; photo: string | null }>(
-    `SELECT c.id, c.brand, c.model, c.year, c.city, c.category, c.price_per_day, c.status, u.name AS owner_name,
+    price_per_day: number; status: string; owner_name: string; photo: string | null; review_note: string | null; manual_review: number }>(
+    `SELECT c.id, c.brand, c.model, c.year, c.city, c.category, c.price_per_day, c.status, u.name AS owner_name, c.review_note, c.manual_review,
        (SELECT filename FROM car_photos p WHERE p.car_id = c.id ORDER BY p.id LIMIT 1) AS photo
      FROM cars c JOIN users u ON u.id = c.owner_id
      ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.id DESC`,
@@ -236,6 +236,11 @@ function Listings() {
               <StatusBadge status={c.status} kind="car" />
             </div>
             <p className="text-sm text-slate-500">{c.city} · {c.category} · {euros(c.price_per_day)}/jour · par {c.owner_name}</p>
+            {c.status === "pending" && (c.review_note || c.manual_review) ? (
+              <p className="mt-1 text-sm text-amber-800">
+                ⚠️ {c.manual_review ? "Corrigée après un refus : à revoir par vous." : `Non validée automatiquement : ${c.review_note}.`}
+              </p>
+            ) : null}
           </div>
           <div className="flex gap-2">
             {c.status !== "approved" && <Moderate id={c.id} decision="approve" label="Valider" cls="btn-success" />}

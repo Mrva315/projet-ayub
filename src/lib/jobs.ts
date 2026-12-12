@@ -2,6 +2,7 @@ import { all, run } from "./db";
 import { link, sendEmail } from "./email";
 import { addDaysIso, todayIso } from "./format";
 import { bookingCompleted, bookingExpired, bookingReminder } from "./notifications";
+import { autoReviewListings } from "./listing-review";
 import { CHECKOUT_MINUTES, PAYOUT_DELAY_DAYS, abandonCheckout, processPayouts, releasePayment } from "./payments";
 
 /*
@@ -10,6 +11,7 @@ import { CHECKOUT_MINUTES, PAYOUT_DELAY_DAYS, abandonCheckout, processPayouts, r
  */
 
 export const AUTOMATIONS = [
+  { id: "annonces", title: "Validation des annonces", description: "Chaque annonce est contrôlée (photo, prix cohérent, année, pas de numéro ni de mots suspects) et mise en ligne automatiquement si tout est bon. Sinon, l'admin reçoit un email avec les points à vérifier." },
   { id: "expiration", title: "Demandes sans réponse", description: "Une demande non acceptée sous 48 h (ou à la date de retrait) est annulée, et le client et le propriétaire sont prévenus." },
   { id: "rappel", title: "Rappel la veille", description: "La veille du retrait, le locataire et le propriétaire reçoivent un rappel (documents, état des lieux)." },
   { id: "fin", title: "Fin de location", description: "Le lendemain du retour, la location passe en « Terminée » : le propriétaire voit son revenu, et chacun peut signaler un problème sous 7 jours." },
@@ -23,7 +25,7 @@ export type JobReport = Record<(typeof AUTOMATIONS)[number]["id"], number>;
 let running = false;
 
 export async function runJobs(): Promise<JobReport> {
-  const report: JobReport = { expiration: 0, rappel: 0, fin: 0, support: 0, paiement: 0, versement: 0 };
+  const report: JobReport = { annonces: 0, expiration: 0, rappel: 0, fin: 0, support: 0, paiement: 0, versement: 0 };
   if (running) return report;
   running = true;
   try {
@@ -66,6 +68,9 @@ export async function runJobs(): Promise<JobReport> {
       await abandonCheckout(b.id);
       report.paiement++;
     }
+
+    // 6. Annonces en attente (rattrapage, par exemple après une correction de l'admin)
+    report.annonces = await autoReviewListings();
 
     // 5. Versements aux propriétaires
     report.versement = await processPayouts();

@@ -14,7 +14,8 @@ export async function moderateCar(formData: FormData) {
   const decision = String(formData.get("decision"));
   const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : null;
   if (!status) redirect("/admin");
-  run("UPDATE cars SET status = ? WHERE id = ?", status, id);
+  // Refus : la correction de l'annonce repassera par l'admin. Validation : retour au circuit automatique.
+  run("UPDATE cars SET status = ?, manual_review = ?, review_note = NULL WHERE id = ?", status, status === "rejected" ? 1 : 0, id);
   await carModerated(id);
   back("annonces", status === "approved" ? "Annonce validée et mise en ligne." : "Annonce refusée.");
 }
@@ -60,5 +61,5 @@ export async function runJobsNow() {
   await requireAdmin();
   const { runJobs } = await import("@/lib/jobs");
   const r = await runJobs();
-  back("automatisations", `Tâches lancées : ${r.expiration} demande(s) expirée(s), ${r.rappel} rappel(s), ${r.fin} location(s) terminée(s), ${r.support} demande(s) clôturée(s), ${r.paiement} paiement(s) abandonné(s), ${r.versement} versement(s).`);
+  back("automatisations", `Tâches lancées : ${r.annonces} annonce(s) mise(s) en ligne, ${r.expiration} demande(s) expirée(s), ${r.rappel} rappel(s), ${r.fin} location(s) terminée(s), ${r.support} demande(s) clôturée(s), ${r.paiement} paiement(s) abandonné(s), ${r.versement} versement(s).`);
 }

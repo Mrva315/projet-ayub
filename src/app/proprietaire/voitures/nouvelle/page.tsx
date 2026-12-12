@@ -16,7 +16,7 @@ export default async function NewCarPage({ searchParams }: PageProps<"/proprieta
       <Link href="/proprietaire" className="text-sm text-slate-500 hover:text-slate-800">← Mes voitures</Link>
       <PageTitle
         title="Publier une voiture"
-        subtitle={`Votre annonce sera vérifiée par notre équipe avant d'être en ligne. La plateforme prélève ${rate} % sur chaque location.`}
+        subtitle={`Votre annonce est vérifiée automatiquement et mise en ligne tout de suite si tout est bon. La plateforme prélève ${rate} % sur chaque location.`}
       />
       <Alert message={sp.erreur} />
       <div className="card p-6">

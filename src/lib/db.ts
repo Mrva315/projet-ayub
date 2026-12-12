@@ -322,6 +322,10 @@ function migrate(db: DatabaseSync) {
   for (const [col, def] of meet) if (!cols.includes(col)) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} ${def}`);
   // Réservation instantanée : la demande est acceptée et débitée automatiquement dès le paiement
   const ccols = (db.prepare("PRAGMA table_info(cars)").all() as { name: string }[]).map((c) => c.name);
+  // Validation automatique des annonces : raison d'une vérification manuelle
+  if (!ccols.includes("review_note")) db.exec("ALTER TABLE cars ADD COLUMN review_note TEXT");
+  // Annonce refusée par l'admin : sa correction repasse par lui, jamais en validation automatique
+  if (!ccols.includes("manual_review")) db.exec("ALTER TABLE cars ADD COLUMN manual_review INTEGER NOT NULL DEFAULT 0");
   if (!ccols.includes("instant_booking")) db.exec("ALTER TABLE cars ADD COLUMN instant_booking INTEGER NOT NULL DEFAULT 1");
 }
 

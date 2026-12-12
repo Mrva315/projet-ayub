@@ -8,6 +8,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { get, run, UPLOAD_DIR, type Car } from "@/lib/db";
 import { CATEGORIES, FUELS, TRANSMISSIONS, isIsoDate } from "@/lib/format";
+import { autoReviewListings } from "@/lib/listing-review";
 import { carSubmitted } from "@/lib/notifications";
 
 const IMAGE_TYPES: Record<string, string> = {
@@ -117,8 +118,10 @@ export async function createCar(formData: FormData) {
   );
   const carId = Number(result.lastInsertRowid);
   await savePhotos(carId, photos.slice(0, MAX_PHOTOS));
-  await carSubmitted(carId);
-  redirect(`/proprietaire/voitures/${carId}?ok=${encodeURIComponent("Annonce envoyée ! Elle sera visible après validation par notre équipe.")}`);
+  const online = (await autoReviewListings(carId)) > 0;
+  redirect(`/proprietaire/voitures/${carId}?ok=${encodeURIComponent(online
+    ? "Annonce vérifiée et mise en ligne ! Les locataires peuvent déjà la réserver."
+    : "Annonce envoyée ! Notre équipe la vérifie avant de la mettre en ligne.")}`);
 }
 
 export async function updateCar(formData: FormData) {
@@ -153,6 +156,7 @@ export async function updateCar(formData: FormData) {
     car.id,
   );
   await savePhotos(car.id, photos);
+  // Refusée par l'admin puis corrigée : c'est l'admin qui la revoit (pas de validation automatique).
   if (car.status === "rejected") await carSubmitted(car.id);
   revalidatePath(base);
   redirect(`${base}?ok=${encodeURIComponent("Modifications enregistrées.")}`);
