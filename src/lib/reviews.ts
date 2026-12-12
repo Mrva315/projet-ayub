@@ -52,3 +52,15 @@ export function userReviews(userId: number, limit = 20) {
 export const CAR_RATING_SQL = `
   (SELECT ROUND(AVG(rv.rating), 1) FROM reviews rv WHERE rv.car_id = c.id AND rv.direction = 'renter_to_owner' AND rv.hidden = 0) AS rating,
   (SELECT COUNT(*) FROM reviews rv WHERE rv.car_id = c.id AND rv.direction = 'renter_to_owner' AND rv.hidden = 0) AS reviews_count`;
+
+/** Derniers bons avis de locataires (page d'accueil). Uniquement de vrais avis laissés sur le site. */
+export function recentGoodReviews(limit = 3) {
+  return all<ReviewRow & { brand: string | null; model: string | null; city: string | null }>(
+    `SELECT r.id, r.rating, r.comment, r.created_at, r.direction, r.author_id, u.name AS author_name, u.avatar AS author_avatar,
+            c.brand, c.model, c.city
+     FROM reviews r JOIN users u ON u.id = r.author_id LEFT JOIN cars c ON c.id = r.car_id
+     WHERE r.direction = 'renter_to_owner' AND r.hidden = 0 AND r.rating >= 4 AND length(r.comment) >= 20
+     ORDER BY r.id DESC LIMIT ?`,
+    limit,
+  );
+}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import Header from "@/components/Header";
+import Logo from "@/components/Logo";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import "./globals.css";
 
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="bg-violet-anime h-[3px]" aria-hidden />
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-4">
             <div>
-              <div className="text-violet-anime text-lg font-bold">{SITE_NAME}</div>
+              <Logo size={32} />
               <p className="mt-2 text-slate-500">{SITE_TAGLINE}.</p>
             </div>
             <FooterCol title="Louer" links={[["/recherche", "Trouver une voiture"], ["/compte", "Mes réservations"], ["/messages", "Messages"]]} />
