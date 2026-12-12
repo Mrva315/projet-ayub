@@ -56,10 +56,3 @@ export async function adminCancelBooking(formData: FormData) {
   }
   back("reservations", "Réservation annulée, locataire remboursé.");
 }
-
-export async function runJobsNow() {
-  await requireAdmin();
-  const { runJobs } = await import("@/lib/jobs");
-  const r = await runJobs();
-  back("automatisations", `Tâches lancées : ${r.annonces} annonce(s) mise(s) en ligne, ${r.expiration} demande(s) expirée(s), ${r.rappel} rappel(s), ${r.fin} location(s) terminée(s), ${r.support} demande(s) clôturée(s), ${r.paiement} paiement(s) abandonné(s), ${r.versement} versement(s).`);
-}

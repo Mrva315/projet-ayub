@@ -161,9 +161,17 @@ body {
 
 /* Styles de formulaire réutilisables */
 @layer components {
+  /* Zones de texte : filet bleu glacier lumineux (signature du site), plus vif au survol et quand on écrit */
   .input {
-    @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
-    background-color: #111115;
+    @apply w-full rounded-lg border px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400;
+    background-color: #0d0d10;
+    border-color: rgba(76, 195, 240, 0.45);
+    box-shadow: 0 0 0 1px rgba(76, 195, 240, 0.06), 0 0 10px -2px rgba(76, 195, 240, 0.25);
+  }
+  .input:hover { border-color: rgba(76, 195, 240, 0.7); }
+  .input:focus {
+    border-color: #4cc3f0;
+    box-shadow: 0 0 0 3px rgba(76, 195, 240, 0.18), 0 0 16px -2px rgba(76, 195, 240, 0.45);
   }
   /* Champs date / heure : Safari (iPhone) leur donne une largeur propre qui dépasse du cadre */
   .input[type="date"], .input[type="time"] {

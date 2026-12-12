@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { adminCancelBooking, moderateCar, runJobsNow, setCommission, toggleSuspend } from "@/app/actions/admin";
+import { adminCancelBooking, moderateCar, setCommission, toggleSuspend } from "@/app/actions/admin";
 import CarImage from "@/components/CarImage";
 import { Alert, DisputeBadge, PageTitle, Stat, StatusBadge, TicketBadge } from "@/components/ui";
-import { AUTOMATIONS } from "@/lib/jobs";
 import { toggleReviewHidden } from "@/app/actions/reviews";
 import { adminIdentityAction } from "@/app/actions/identity";
 import { IDENTITY_STATUS_LABEL } from "@/lib/identity";
@@ -10,7 +9,7 @@ import { Stars } from "@/components/Stars";
 import { PAYMENT_STATUS_LABEL, PAYOUT_STATUS_LABEL } from "@/lib/format";
 import { paymentMode, payoutAmount } from "@/lib/payments";
 import { requireAdmin } from "@/lib/auth";
-import { all, get, getCommissionRate } from "@/lib/db";
+import { all, getCommissionRate } from "@/lib/db";
 import { BOOKING_STATUS_LABEL, dateFr, euros } from "@/lib/format";
 import BarChart from "@/components/admin/BarChart";
 import { PERIODS, allTime, isPeriod, periodTotals, statusBreakdown, timeSeries, todo, topCars, type Period } from "@/lib/dashboard";
@@ -27,7 +26,6 @@ const TABS = [
   ["avis", "Avis"],
   ["paiements", "Paiements"],
   ["emails", "Boîte d'envoi"],
-  ["automatisations", "Automatisations"],
   ["commissions", "Commissions"],
 ] as const;
 
@@ -59,7 +57,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       {tab === "avis" && <Reviews />}
       {tab === "paiements" && <Payments />}
       {tab === "emails" && <Outbox />}
-      {tab === "automatisations" && <Automations />}
     </div>
   );
 }
@@ -461,50 +458,6 @@ function Outbox() {
           {e.error && <p className="mt-2 text-xs text-red-600">{e.error}</p>}
         </details>
       ))}
-    </div>
-  );
-}
-
-function Automations() {
-  const last = get<{ value: string }>("SELECT value FROM settings WHERE key = 'jobs_last_run'");
-  const info = last ? (JSON.parse(last.value) as { at: string }) : null;
-  return (
-    <div className="space-y-4">
-      <div className="card flex flex-wrap items-center justify-between gap-4 p-4">
-        <p className="text-sm text-slate-600">
-          Ces tâches tournent toutes seules toutes les 10 minutes.
-          {info && <> Dernier passage : {new Date(info.at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.</>}
-        </p>
-        <form action={runJobsNow}><button className="btn">Lancer maintenant</button></form>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {AUTOMATIONS.map((a) => (
-          <div key={a.id} className="card p-4">
-            <h3 className="font-semibold">⚙️ {a.title}</h3>
-            <p className="mt-1 text-sm text-slate-600">{a.description}</p>
-          </div>
-        ))}
-        <div className="card p-4">
-          <h3 className="font-semibold">⚡ Réservation instantanée</h3>
-          <p className="mt-1 text-sm text-slate-600">Dès que le paiement est validé par Stripe, la réservation est acceptée et débitée automatiquement (voitures avec l&apos;option cochée, c&apos;est le réglage par défaut). Personne n&apos;a à valider les paiements un par un.</p>
-        </div>
-        <div className="card p-4">
-          <h3 className="font-semibold">📍 Rendez-vous de remise des clés</h3>
-          <p className="mt-1 text-sm text-slate-600">Le locataire et le propriétaire fixent le lieu et l&apos;heure sur la réservation ; la proposition arrive dans leurs messages et figure dans le rappel de la veille.</p>
-        </div>
-        <div className="card p-4">
-          <h3 className="font-semibold">✉️ Emails sur chaque événement</h3>
-          <p className="mt-1 text-sm text-slate-600">Inscription, demande, acceptation, refus, annulation, annonce validée ou refusée, nouveau message, litige ouvert ou mis à jour.</p>
-        </div>
-        <div className="card p-4">
-          <h3 className="font-semibold">🤖 Réponses automatiques du support</h3>
-          <p className="mt-1 text-sm text-slate-600">Chaque demande reçoit tout de suite les réponses de la FAQ qui correspondent à ses mots-clés, puis l&apos;équipe complète.</p>
-        </div>
-        <div className="card p-4">
-          <h3 className="font-semibold">🛡️ Protection des coordonnées</h3>
-          <p className="mt-1 text-sm text-slate-600">Dans la messagerie, les numéros et emails sont masqués tant que la réservation n&apos;est pas confirmée, pour éviter les locations hors plateforme.</p>
-        </div>
-      </div>
     </div>
   );
 }

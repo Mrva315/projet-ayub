@@ -3,98 +3,102 @@ import { link, sendEmail } from "./email";
 import { addDaysIso, todayIso } from "./format";
 import { bookingCompleted, bookingExpired, bookingReminder } from "./notifications";
 import { autoReviewListings } from "./listing-review";
-import { CHECKOUT_MINUTES, PAYOUT_DELAY_DAYS, abandonCheckout, processPayouts, releasePayment } from "./payments";
+import { CHECKOUT_MINUTES, abandonCheckout, processPayouts, releasePayment } from "./payments";
 
 /*
- * Tâches automatiques, lancées toutes les 10 minutes par src/instrumentation.ts
- * (et à la demande depuis Admin → Automatisations).
+ * Tâches automatiques. Chacune tourne toute seule à son propre rythme (src/instrumentation.ts) :
+ * aucune action de l'admin n'est nécessaire.
  */
 
-export const AUTOMATIONS = [
-  { id: "annonces", title: "Validation des annonces", description: "Chaque annonce est contrôlée (photo, prix cohérent, année, pas de numéro ni de mots suspects) et mise en ligne automatiquement si tout est bon. Sinon, l'admin reçoit un email avec les points à vérifier." },
-  { id: "expiration", title: "Demandes sans réponse", description: "Une demande non acceptée sous 48 h (ou à la date de retrait) est annulée, et le client et le propriétaire sont prévenus." },
-  { id: "rappel", title: "Rappel la veille", description: "La veille du retrait, le locataire et le propriétaire reçoivent un rappel (documents, état des lieux)." },
-  { id: "fin", title: "Fin de location", description: "Le lendemain du retour, la location passe en « Terminée » : le propriétaire voit son revenu, et chacun peut signaler un problème sous 7 jours." },
-  { id: "paiement", title: "Paiements non finalisés", description: `Une demande dont le paiement n'est pas finalisé sous ${CHECKOUT_MINUTES} minutes est abandonnée : les dates redeviennent libres.` },
-  { id: "versement", title: "Versements aux propriétaires", description: `${PAYOUT_DELAY_DAYS} jours après la fin de la location (sans litige en cours), la part du propriétaire est virée sur son compte, avec un email.` },
-  { id: "support", title: "Clôture du support", description: "Une demande au support répondue sans nouvelle du client depuis 7 jours est clôturée, avec un email." },
-] as const;
+const MIN = 60_000;
 
-export type JobReport = Record<(typeof AUTOMATIONS)[number]["id"], number>;
+/** Heure actuelle à Paris (0-23), pour envoyer les rappels à une heure correcte. */
+function parisHour() {
+  return Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Paris" }).format(new Date()));
+}
 
-let running = false;
+/** Paiement non finalisé : les dates redeviennent libres. */
+async function abandonedPayments() {
+  const unpaid = all<{ id: number }>(
+    `SELECT id FROM bookings WHERE status = 'awaiting_payment' AND created_at <= datetime('now', '-${CHECKOUT_MINUTES} minutes')`);
+  for (const b of unpaid) await abandonCheckout(b.id);
+}
 
-export async function runJobs(): Promise<JobReport> {
-  const report: JobReport = { annonces: 0, expiration: 0, rappel: 0, fin: 0, support: 0, paiement: 0, versement: 0 };
-  if (running) return report;
-  running = true;
-  try {
-    const today = todayIso();
+/** Demande sans réponse sous 48 h (ou arrivée à la date de retrait) : annulée, client et propriétaire prévenus. */
+async function expiredRequests() {
+  const expired = all<{ id: number }>(
+    `SELECT id FROM bookings WHERE status = 'pending'
+     AND (created_at <= datetime('now', '-48 hours') OR start_date <= ?)`, todayIso());
+  for (const b of expired) {
+    run("UPDATE bookings SET status = 'expired' WHERE id = ? AND status = 'pending'", b.id);
+    await releasePayment(b.id);
+    await bookingExpired(b.id);
+  }
+}
 
-    // 1. Demandes expirées
-    const expired = all<{ id: number }>(
-      `SELECT id FROM bookings WHERE status = 'pending'
-       AND (created_at <= datetime('now', '-48 hours') OR start_date <= ?)`, today);
-    for (const b of expired) {
-      run("UPDATE bookings SET status = 'expired' WHERE id = ? AND status = 'pending'", b.id);
-      await releasePayment(b.id);
-      await bookingExpired(b.id);
-      report.expiration++;
-    }
+/** Rappel la veille du retrait, envoyé à partir de 9 h (heure de Paris), une seule fois. */
+async function reminders() {
+  if (parisHour() < 9) return;
+  const tomorrow = addDaysIso(todayIso(), 1);
+  const due = all<{ id: number }>(
+    "SELECT id FROM bookings WHERE status = 'accepted' AND start_date = ? AND reminder_sent = 0", tomorrow);
+  for (const b of due) {
+    run("UPDATE bookings SET reminder_sent = 1 WHERE id = ?", b.id);
+    await bookingReminder(b.id);
+  }
+}
 
-    // 2. Rappels de la veille
-    const tomorrow = addDaysIso(today, 1);
-    const reminders = all<{ id: number }>(
-      "SELECT id FROM bookings WHERE status = 'accepted' AND start_date = ? AND reminder_sent = 0", tomorrow);
-    for (const b of reminders) {
-      run("UPDATE bookings SET reminder_sent = 1 WHERE id = ?", b.id);
-      await bookingReminder(b.id);
-      report.rappel++;
-    }
+/** Le lendemain du retour, la location passe en « Terminée » (revenu visible, avis demandés). */
+async function finishedRentals() {
+  const finished = all<{ id: number }>("SELECT id FROM bookings WHERE status = 'accepted' AND end_date < ?", todayIso());
+  for (const b of finished) {
+    run("UPDATE bookings SET status = 'completed' WHERE id = ? AND status = 'accepted'", b.id);
+    await bookingCompleted(b.id);
+  }
+}
 
-    // 3. Locations terminées
-    const finished = all<{ id: number }>(
-      "SELECT id FROM bookings WHERE status = 'accepted' AND end_date < ?", today);
-    for (const b of finished) {
-      run("UPDATE bookings SET status = 'completed' WHERE id = ? AND status = 'accepted'", b.id);
-      await bookingCompleted(b.id);
-      report.fin++;
-    }
-
-    // 0. Paiements abandonnés
-    const unpaid = all<{ id: number }>(
-      `SELECT id FROM bookings WHERE status = 'awaiting_payment' AND created_at <= datetime('now', '-${CHECKOUT_MINUTES} minutes')`);
-    for (const b of unpaid) {
-      await abandonCheckout(b.id);
-      report.paiement++;
-    }
-
-    // 6. Annonces en attente (rattrapage, par exemple après une correction de l'admin)
-    report.annonces = await autoReviewListings();
-
-    // 5. Versements aux propriétaires
-    report.versement = await processPayouts();
-
-    // 4. Demandes de support sans nouvelles
-    const stale = all<{ id: number; name: string; email: string; subject: string; access_token: string }>(
-      "SELECT id, name, email, subject, access_token FROM tickets WHERE status = 'answered' AND updated_at <= datetime('now', '-7 days')");
-    for (const t of stale) {
-      run("UPDATE tickets SET status = 'closed', updated_at = datetime('now') WHERE id = ?", t.id);
-      run("INSERT INTO ticket_messages (ticket_id, author, body) VALUES (?, 'auto', ?)", t.id,
-        "Sans nouvelles de votre part depuis 7 jours, cette demande a été clôturée. Vous pouvez la rouvrir en répondant à tout moment.");
-      await sendEmail(t.email, `[Demande #${t.id}] Clôturée`, `Bonjour ${t.name},
+/** Demande au support répondue sans nouvelles du client depuis 7 jours : clôturée, avec un email. */
+async function staleTickets() {
+  const stale = all<{ id: number; name: string; email: string; subject: string; access_token: string }>(
+    "SELECT id, name, email, subject, access_token FROM tickets WHERE status = 'answered' AND updated_at <= datetime('now', '-7 days')");
+  for (const t of stale) {
+    run("UPDATE tickets SET status = 'closed', updated_at = datetime('now') WHERE id = ?", t.id);
+    run("INSERT INTO ticket_messages (ticket_id, author, body) VALUES (?, 'auto', ?)", t.id,
+      "Sans nouvelles de votre part depuis 7 jours, cette demande a été clôturée. Vous pouvez la rouvrir en répondant à tout moment.");
+    await sendEmail(t.email, `[Demande #${t.id}] Clôturée`, `Bonjour ${t.name},
 
 Nous n'avons pas eu de nouvelles depuis 7 jours, nous avons donc clôturé votre demande « ${t.subject} ».
 Besoin d'autre chose ? Répondez simplement ici : ${link(`/aide/demandes/${t.id}?t=${t.access_token}`)}`, "automatique");
-      report.support++;
-    }
-
-    run(
-      "INSERT INTO settings (key, value) VALUES ('jobs_last_run', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-      JSON.stringify({ at: new Date().toISOString(), report }),
-    );
-  } finally {
-    running = false;
   }
-  return report;
+}
+
+/** Chaque tâche et son délai entre deux passages. */
+export const SCHEDULE: { name: string; every: number; task: () => Promise<unknown> }[] = [
+  { name: "annonces", every: 5 * MIN, task: () => autoReviewListings() },
+  { name: "paiements non finalisés", every: 5 * MIN, task: abandonedPayments },
+  { name: "demandes expirées", every: 15 * MIN, task: expiredRequests },
+  { name: "rappels de la veille", every: 30 * MIN, task: reminders },
+  { name: "fins de location", every: 60 * MIN, task: finishedRentals },
+  { name: "versements", every: 60 * MIN, task: () => processPayouts() },
+  { name: "clôture du support", every: 6 * 60 * MIN, task: staleTickets },
+];
+
+/** Démarre toutes les tâches, chacune avec son délai ; une tâche ne se chevauche jamais elle-même. */
+export function startScheduler() {
+  SCHEDULE.forEach(({ name, every, task }, i) => {
+    let busy = false;
+    const tick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        await task();
+      } catch (e) {
+        console.error(`[automatisations] ${name}`, e);
+      } finally {
+        busy = false;
+      }
+    };
+    setTimeout(tick, 5_000 + i * 2_000); // premier passage peu après le démarrage, décalé
+    setInterval(tick, every);
+  });
 }
