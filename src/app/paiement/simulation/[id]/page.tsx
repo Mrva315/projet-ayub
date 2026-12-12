@@ -24,7 +24,7 @@ export default async function SimulatedCheckoutPage({ params }: PageProps<"/paie
         Une fois les clés Stripe ajoutées, cette étape sera la vraie page de paiement sécurisée Stripe.
       </div>
       <div className="card overflow-hidden">
-        <div className="bg-violet-anime p-6 text-white">
+        <div className="bg-accent-anime p-6 text-white">
           <div className="text-sm opacity-80">Location {b.brand} {b.model}</div>
           <div className="mt-1 text-3xl font-bold">{euros(b.total)}</div>
           <div className="mt-1 text-sm opacity-80">Du {dateFr(b.start_date)} au {dateFr(b.end_date)} · {b.days} jour{b.days > 1 ? "s" : ""}</div>

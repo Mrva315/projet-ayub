@@ -1,11 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 
 const COLORS: Record<string, string> = {
-  Citadine: "#7425e6",
+  Citadine: "#d71920",
   Compacte: "#0f9d8a",
   Berline: "#3b3f4a",
   SUV: "#b45309",
-  Monospace: "#7c3aed",
+  Monospace: "#475569",
   Utilitaire: "#64748b",
   Cabriolet: "#db2777",
   Luxe: "#111827",
@@ -32,7 +32,7 @@ export default function CarImage({
       />
     );
   }
-  const color = COLORS[category] ?? "#7425e6";
+  const color = COLORS[category] ?? "#d71920";
   return (
     <div
       className={`relative grid h-full w-full place-items-center overflow-hidden ${className}`}
@@ -53,8 +53,8 @@ export default function CarImage({
         <rect x="140" y="44" width="9" height="4" rx="2" fill="#fde68a" />
         <rect x="15" y="45" width="6" height="4" rx="2" fill="#fca5a5" />
         {/* Roues */}
-        <circle cx="44" cy="60" r="11" fill="#1e1b2e" /><circle cx="44" cy="60" r="5" fill="#cbd5e1" />
-        <circle cx="122" cy="60" r="11" fill="#1e1b2e" /><circle cx="122" cy="60" r="5" fill="#cbd5e1" />
+        <circle cx="44" cy="60" r="11" fill="#18181b" /><circle cx="44" cy="60" r="5" fill="#cbd5e1" />
+        <circle cx="122" cy="60" r="11" fill="#18181b" /><circle cx="122" cy="60" r="5" fill="#cbd5e1" />
       </svg>
       <span className="absolute bottom-2 left-2 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-slate-500">Photo à venir</span>
     </div>

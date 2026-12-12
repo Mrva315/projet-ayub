@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-slate-200 bg-white">
-          <div className="bg-violet-anime h-[3px]" aria-hidden />
+          <div className="bg-accent-anime h-[3px]" aria-hidden />
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-4">
             <div>
               <Logo size={32} />

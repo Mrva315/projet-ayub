@@ -58,7 +58,7 @@ export default async function Header() {
           )}
         </nav>
       </div>
-      <div className="bg-violet-anime h-[3px]" aria-hidden />
+      <div className="bg-accent-anime h-[3px]" aria-hidden />
     </header>
   );
 }

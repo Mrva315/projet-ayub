@@ -1,9 +1,9 @@
-import HeroCar from "./HeroCar";
+import Image from "next/image";
 import Logo from "./Logo";
-import VioletLines from "./VioletLines";
+import LightLines from "./LightLines";
 
 /*
- * Animation d'entrée : la voiture traverse l'écran, le logo apparaît, puis tout s'efface (2,6 s).
+ * Animation d'entrée : la photo de la voiture défile avec un flou de vitesse, le logo apparaît, puis tout s'efface (2,6 s).
  * Montrée une seule fois par visite : le petit script ci-dessous marque la visite dans le navigateur,
  * et la classe « intro-vue » masque l'animation aux pages suivantes, sans clignotement.
  * Un clic ou une touche permet de la passer.
@@ -14,14 +14,16 @@ export default function IntroAnimation() {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
-      <div className="intro bg-nuit fixed inset-0 z-[100] grid place-items-center overflow-hidden" aria-hidden>
-        <VioletLines />
-        <div className="relative flex w-full flex-col items-center">
+      <div className="intro fixed inset-0 z-[100] overflow-hidden bg-black" aria-hidden>
+        {/* La voiture arrive floue (vitesse), se fige un instant, puis repart */}
+        <div className="intro-car absolute inset-0">
+          <Image src="/images/rs3-hero.jpg" alt="" fill sizes="100vw" className="object-cover object-[55%_88%]" />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black" />
+        <LightLines />
+        <div className="relative grid h-full place-items-center">
           <div className="intro-logo scale-150">
             <Logo size={44} light id="mtl-g-intro" />
-          </div>
-          <div className="intro-car mt-8 w-[min(80vw,520px)]">
-            <HeroCar id="hc-intro" className="w-full drop-shadow-[0_10px_40px_rgba(139,61,255,0.6)]" />
           </div>
         </div>
       </div>

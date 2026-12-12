@@ -2,10 +2,10 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import CarCard from "@/components/CarCard";
 import EarningsSimulator from "@/components/EarningsSimulator";
-import HeroCar from "@/components/HeroCar";
+import Image from "next/image";
 import SearchBar from "@/components/SearchBar";
 import { Stars } from "@/components/Stars";
-import VioletLines from "@/components/VioletLines";
+import LightLines from "@/components/LightLines";
 import { listCities, searchCars } from "@/lib/cars";
 import { getCommissionRate } from "@/lib/db";
 import { CATEGORIES } from "@/lib/format";
@@ -42,36 +42,50 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       {/* ---------- Accueil ---------- */}
-      <section className="bg-nuit relative overflow-hidden px-4 pt-12 pb-16 text-white sm:pt-16 sm:pb-24">
-        <VioletLines />
-        {/* Voiture en fond d'écran */}
-        <div className="pointer-events-none absolute inset-x-0 top-10 hidden px-4 lg:block" aria-hidden>
-          <div className="mx-auto max-w-6xl">
-            <HeroCar className="ml-auto w-[64%] translate-x-[10%] drop-shadow-[0_20px_60px_rgba(139,61,255,0.45)]" />
-          </div>
+      <section className="relative overflow-hidden bg-black px-4 pt-14 pb-16 text-white sm:pt-20 sm:pb-24 lg:min-h-[680px]">
+        {/* Photo en fond : voiture noire qui roule (Pexels, licence libre), assombrie et en léger travelling */}
+        <div className="absolute top-4 right-0 hidden h-[540px] w-[72%] lg:block" aria-hidden>
+          <Image
+            src="/images/rs3-hero.jpg"
+            alt=""
+            fill
+            preload
+            sizes="72vw"
+            className="hero-pan object-cover object-[50%_70%] brightness-[0.95] contrast-[1.1] saturate-[0.5]"
+          />
+          {/* Dégradés : fondu vers le noir à gauche (texte) et en haut/bas (enseignes, raccord) */}
+          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/30 via-25% to-transparent to-50%" />
+          <div className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-black via-black/60 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-1/6 bg-gradient-to-t from-black to-transparent" />
         </div>
+        <LightLines className="opacity-70" />
         <div className="relative mx-auto max-w-6xl">
           <div className="max-w-xl">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium backdrop-blur">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-sm font-medium backdrop-blur">
               <span className="h-2 w-2 rounded-full bg-emerald-300" /> Location entre particuliers
             </p>
             <h1 className="mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-6xl">
               La bonne voiture,
               <br />
-              <span className="text-violet-clair">juste à côté.</span>
+              <span className="text-accent-clair">juste à côté.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-slate-300">
               Louez la voiture d&apos;un particulier près de chez vous, moins cher qu&apos;en agence.
               Ou rentabilisez la vôtre quand elle ne roule pas.
             </p>
-            <HeroCar id="hc-mobile" className="mt-6 w-full drop-shadow-[0_16px_40px_rgba(139,61,255,0.45)] lg:hidden" />
+            {/* Sur téléphone : la photo en bande sous le texte */}
+            <div className="relative -mx-4 mt-6 aspect-[3/2] overflow-hidden lg:hidden" aria-hidden>
+              <Image src="/images/rs3-hero.jpg" alt="" fill sizes="100vw" className="hero-pan object-cover object-[60%_70%] brightness-[0.95] contrast-[1.1] saturate-[0.5]" />
+              <div className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-black to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black to-transparent" />
+            </div>
             {sp.compte === "supprime" && (
               <p className="mt-6 inline-block rounded-lg bg-white/15 px-4 py-2 text-sm">Votre compte a bien été supprimé. À bientôt peut-être !</p>
             )}
           </div>
         </div>
-        <div className="relative mx-auto mt-10 max-w-6xl lg:mt-24">
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-2 shadow-2xl shadow-brand-600/20 backdrop-blur text-slate-900">
+        <div className="relative mx-auto mt-4 max-w-6xl lg:mt-40">
+          <div className="rounded-2xl border border-white/10 bg-white/10 p-2 shadow-2xl shadow-black/40 backdrop-blur text-slate-900">
             <SearchBar />
           </div>
           {cities.length > 0 && (
@@ -146,8 +160,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <p className="mx-auto mt-2 max-w-lg text-center text-slate-500">Louer une voiture en 4 étapes, sans passer au comptoir d&apos;une agence.</p>
           <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {RENTER_STEPS.map(([title, text], i) => (
-              <li key={title} className="relative rounded-2xl bg-[#f8f6fc] p-6">
-                <span className="bg-violet-anime grid h-10 w-10 place-items-center rounded-full text-lg font-extrabold text-white">{i + 1}</span>
+              <li key={title} className="relative rounded-2xl bg-slate-50 p-6">
+                <span className="bg-accent-anime grid h-10 w-10 place-items-center rounded-full text-lg font-extrabold text-white">{i + 1}</span>
                 <h3 className="mt-4 text-lg font-bold">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-500">{text}</p>
               </li>
@@ -158,10 +172,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       {/* ---------- Propriétaires ---------- */}
       <section className="bg-nuit relative overflow-hidden px-4 py-16 text-white sm:py-20">
-        <VioletLines />
+        <LightLines />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2">
           <div>
-            <p className="text-sm font-semibold tracking-wide text-violet-clair uppercase">Propriétaires</p>
+            <p className="text-sm font-semibold tracking-wide text-accent-clair uppercase">Propriétaires</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Votre voiture dort au parking ? Faites-la travailler.</h2>
             <ul className="mt-6 space-y-3 text-slate-300">
               <li className="flex gap-3"><span>✓</span><span><strong className="text-white">Vous gardez le contrôle :</strong> vous fixez le prix, les dates, et acceptez chaque demande.</span></li>

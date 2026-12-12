@@ -3,36 +3,36 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-brand-50: #f5f0ff;
-  --color-brand-100: #ebe0ff;
-  --color-brand-500: #8b3dff;
-  --color-brand-600: #7425e6;
-  --color-brand-700: #5b17b8;
+  --color-brand-50: #fff1f1;
+  --color-brand-100: #ffdcdc;
+  --color-brand-500: #ef2b2d;
+  --color-brand-600: #d71920;
+  --color-brand-700: #a8121a;
 }
 
-/* Dégradé violet linéaire animé : les couleurs glissent en continu */
-@keyframes violet-flow {
+/* Dégradé rouge animé : les couleurs glissent en continu */
+@keyframes accent-flow {
   0% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
 
-.bg-violet-anime {
-  background-image: linear-gradient(110deg, #2e0a5e, #5b17b8, #8b3dff, #c45cff, #7425e6, #3b0f7a);
+.bg-accent-anime {
+  background-image: linear-gradient(110deg, #5c0a0e, #a8121a, #e32028, #ff5a3c, #d71920, #6e0b10);
   background-size: 300% 300%;
-  animation: violet-flow 12s ease-in-out infinite;
+  animation: accent-flow 12s ease-in-out infinite;
 }
 
-.text-violet-anime {
-  background-image: linear-gradient(90deg, #5b17b8, #a855f7, #d946ef, #7425e6, #5b17b8);
+.text-accent {
+  background-image: linear-gradient(90deg, #b3121c, #e32028, #ff5a3c, #d71920, #b3121c);
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: violet-flow 8s linear infinite;
+  animation: accent-flow 8s linear infinite;
 }
 
-/* Traits de lumière violets qui traversent l'écran (composant VioletLines) */
+/* Traînées de lumière (feux arrière rouges, phares blancs) qui traversent l'écran (composant LightLines) */
 @keyframes line-run {
   from { transform: translateX(-110%); }
   to { transform: translateX(calc(100vw + 110%)); }
@@ -41,37 +41,38 @@
   from { transform: translateX(calc(100vw + 110%)); }
   to { transform: translateX(-110%); }
 }
-.violet-line {
+.light-line {
   position: absolute;
   left: 0;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #7425e6 30%, #c45cff 60%, #f0abfc 85%, transparent);
-  box-shadow: 0 0 12px 1px rgba(168, 85, 247, 0.55);
+  background: linear-gradient(90deg, transparent, #7f0d12 25%, #e32028 60%, #ff8a7a 90%, transparent);
+  box-shadow: 0 0 12px 1px rgba(227, 32, 40, 0.55);
   animation: line-run 8s linear infinite;
   will-change: transform;
 }
-.violet-line-rev {
-  background: linear-gradient(270deg, transparent, #7425e6 30%, #c45cff 60%, #f0abfc 85%, transparent);
+.light-line-rev {
+  background: linear-gradient(270deg, transparent, rgba(255,255,255,0.25) 30%, rgba(255,255,255,0.85) 75%, #ffffff 92%, transparent);
+  box-shadow: 0 0 10px 1px rgba(255, 255, 255, 0.35);
   animation-name: line-run-rev;
 }
 
-/* Fond sombre des sections à lignes violettes */
+/* Fond nuit (noir graphite) des sections sombres */
 .bg-nuit {
-  background: radial-gradient(120% 80% at 70% 0%, #1f0f3d 0%, #0d0718 55%, #07040f 100%);
+  background: radial-gradient(120% 80% at 70% 0%, #1c1c1f 0%, #0c0c0d 55%, #050505 100%);
 }
 
-/* Roues qui tournent et voiture qui « flotte » légèrement */
-@keyframes wheel-spin { to { transform: rotate(360deg); } }
-.wheel-spin { transform-box: fill-box; transform-origin: center; animation: wheel-spin 0.9s linear infinite; }
-@keyframes car-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.car-float { animation: car-float 2.4s ease-in-out infinite; }
+/* Photo d'accueil : léger travelling continu, comme une caméra qui suit la voiture */
+@keyframes hero-pan {
+  0% { transform: scale(1.05) translateX(1.2%); }
+  100% { transform: scale(1.05) translateX(-1.2%); }
+}
+.hero-pan { animation: hero-pan 18s ease-in-out infinite alternate; will-change: transform; }
 
 /* Animation d'entrée sur le site */
 @keyframes intro-drive {
-  0% { transform: translateX(-120vw); }
-  55% { transform: translateX(0); }
-  70% { transform: translateX(0); }
-  100% { transform: translateX(130vw); }
+  0% { transform: translateX(-18%) scale(1.12); filter: blur(14px) brightness(0.35); }
+  45% { transform: translateX(0) scale(1.05); filter: blur(0) brightness(0.6); }
+  100% { transform: translateX(10%) scale(1.05); filter: blur(10px) brightness(0.3); }
 }
 @keyframes intro-logo {
   0%, 45% { opacity: 0; transform: translateY(14px) scale(0.96); }
@@ -83,18 +84,18 @@
   100% { opacity: 0; visibility: hidden; }
 }
 .intro { animation: intro-out 2.6s ease-in forwards; }
-.intro-car { animation: intro-drive 2.6s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.intro-car { animation: intro-drive 2.6s cubic-bezier(0.45, 0, 0.25, 1) forwards; }
 .intro-logo { animation: intro-logo 2.6s ease-out forwards; }
 html.intro-vue .intro { display: none; }
 
-/* Texte en dégradé violet clair, lisible sur fond sombre */
-.text-violet-clair {
-  background-image: linear-gradient(90deg, #c4b5fd, #e879f9, #a78bfa, #f0abfc, #c4b5fd);
+/* Texte en dégradé rouge clair, lisible sur fond sombre */
+.text-accent-clair {
+  background-image: linear-gradient(90deg, #ff6b5b, #ffb4a6, #ff3b30, #ffd0c7, #ff6b5b);
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: violet-flow 8s linear infinite;
+  animation: accent-flow 8s linear infinite;
 }
 
 /* Étoiles cliquables : la note choisie et celles d'avant s'allument */
@@ -105,12 +106,12 @@ html.intro-vue .intro { display: none; }
   color: #fbbf24;
 }
 .star-input label:has(:focus-visible) {
-  outline: 2px solid #8b3dff;
+  outline: 2px solid #ef2b2d;
   border-radius: 4px;
 }
 
 /* Pages légales */
-.legal h2 { font-size: 1.15rem; font-weight: 700; margin: 1.75rem 0 0.5rem; color: #1e1b2e; }
+.legal h2 { font-size: 1.15rem; font-weight: 700; margin: 1.75rem 0 0.5rem; color: #111113; }
 .legal h2:first-child { margin-top: 0; }
 .legal p, .legal li { font-size: 0.95rem; line-height: 1.65; color: #374151; }
 .legal p + p { margin-top: 0.6rem; }
@@ -118,14 +119,14 @@ html.intro-vue .intro { display: none; }
 
 /* Respecte les personnes qui désactivent les animations dans leur système */
 @media (prefers-reduced-motion: reduce) {
-  .bg-violet-anime, .text-violet-anime, .text-violet-clair, .btn, .wheel-spin, .car-float { animation: none; }
-  .violet-line { display: none; }
+  .bg-accent-anime, .text-accent, .text-accent-clair, .btn, .hero-pan, .intro-car { animation: none; }
+  .light-line { display: none; }
   .intro { display: none; }
 }
 
 body {
-  background: #f8f6fc;
-  color: #14171f;
+  background: #f5f5f6;
+  color: #111113;
 }
 
 /* Styles de formulaire réutilisables */
@@ -138,9 +139,9 @@ body {
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-500/30 transition hover:shadow-md hover:shadow-brand-500/40 disabled:opacity-50;
-    background-image: linear-gradient(110deg, #5b17b8, #8b3dff, #b44dff, #7425e6);
+    background-image: linear-gradient(110deg, #a8121a, #e32028, #ff3b30, #d71920);
     background-size: 250% 100%;
-    animation: violet-flow 6s ease-in-out infinite;
+    animation: accent-flow 6s ease-in-out infinite;
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50;

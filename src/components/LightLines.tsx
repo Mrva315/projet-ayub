@@ -1,5 +1,6 @@
 /*
- * Fond animé : des traits de lumière violets qui traversent l'écran d'un bord à l'autre.
+ * Fond animé : des traînées de lumière (feux arrière rouges, phares blancs)
+ * qui traversent l'écran d'un bord à l'autre, comme la circulation de nuit.
  * Uniquement du CSS (aucun JavaScript), désactivé si l'utilisateur a réduit les animations.
  */
 const LINES = [
@@ -17,7 +18,7 @@ const LINES = [
   [90, 2, 38, 7.5, 3.8, 0.8, -1],
 ] as const;
 
-export default function VioletLines({ className = "" }: { className?: string }) {
+export default function LightLines({ className = "" }: { className?: string }) {
   return (
     <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`} aria-hidden>
       {/* Halo doux pour donner de la profondeur */}
@@ -25,7 +26,7 @@ export default function VioletLines({ className = "" }: { className?: string }) 
       {LINES.map(([top, h, w, dur, delay, op, dir], i) => (
         <span
           key={i}
-          className={`violet-line ${dir < 0 ? "violet-line-rev" : ""}`}
+          className={`light-line ${dir < 0 ? "light-line-rev" : ""}`}
           style={{
             top: `${top}%`,
             height: `${h}px`,

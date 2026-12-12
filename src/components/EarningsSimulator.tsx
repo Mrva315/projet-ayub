@@ -32,7 +32,7 @@ export default function EarningsSimulator({ commissionRate }: { commissionRate: 
       </div>
       <div className="mt-6 rounded-2xl bg-brand-50 p-5 text-center">
         <p className="text-sm text-slate-600">Vous pourriez gagner environ</p>
-        <p className="text-violet-anime mt-1 text-4xl font-extrabold" aria-live="polite">{fmt(monthly)}</p>
+        <p className="text-accent mt-1 text-4xl font-extrabold" aria-live="polite">{fmt(monthly)}</p>
         <p className="text-sm text-slate-600">par mois, commission de {Math.round(commissionRate * 100)} % déduite</p>
       </div>
       <Link href="/proprietaire/voitures/nouvelle" className="btn mt-5 w-full py-3 text-base">Publier ma voiture gratuitement</Link>
