@@ -11,12 +11,20 @@ import { SITE_NAME } from "./site";
  *     EMAIL_FROM="MTL Location <contact@ton-domaine.fr>"
  *     SITE_URL=https://ton-domaine.fr
  *   et les emails partiront réellement.
+ * - EMAIL_COPY_TO (facultatif) : adresse qui reçoit une copie cachée de TOUS les emails envoyés
+ *   (pour que l'équipe voie tout dans sa boîte, en plus de la boîte d'envoi de l'admin).
  */
 
 export const SITE_URL = process.env.SITE_URL ?? "http://localhost:3000";
 
 export function link(pathname: string) {
   return `${SITE_URL}${pathname}`;
+}
+
+/** Copie cachée vers l'équipe (sauf si l'email lui est déjà adressé). */
+function copyTo(to: string) {
+  const copy = process.env.EMAIL_COPY_TO?.trim();
+  return copy && copy.toLowerCase() !== to.toLowerCase() ? { bcc: copy } : {};
 }
 
 export async function sendEmail(to: string, subject: string, body: string, kind: string) {
@@ -34,7 +42,7 @@ export async function sendEmail(to: string, subject: string, body: string, kind:
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject, text: full }),
+      body: JSON.stringify({ from, to, subject, text: full, ...copyTo(to) }),
     });
     const status = res.ok ? "sent" : "failed";
     run(

@@ -108,3 +108,21 @@ export function allTime() {
     volume: n(`SELECT COALESCE(SUM(total),0) AS n FROM bookings WHERE ${CONFIRMED}`),
   };
 }
+
+/** Dernières opérations (réservations), pour le fil « en direct ». */
+export function recentActivity(limit = 8) {
+  return all<{ id: number; status: string; total: number; commission: number; created_at: string; brand: string; model: string; renter: string }>(
+    `SELECT b.id, b.status, b.total, b.commission, b.created_at, c.brand, c.model, u.name AS renter
+     FROM bookings b JOIN cars c ON c.id = b.car_id JOIN users u ON u.id = b.renter_id
+     WHERE b.status <> 'awaiting_payment'
+     ORDER BY b.id DESC LIMIT ?`, limit);
+}
+
+/** Taux d'acceptation des demandes sur la période (acceptées ou terminées / demandes tranchées). */
+export function acceptanceRate(period: Period) {
+  const r = get<{ ok: number; decided: number }>(
+    `SELECT SUM(CASE WHEN status IN ('accepted','completed') THEN 1 ELSE 0 END) AS ok,
+            SUM(CASE WHEN status IN ('accepted','completed','declined','expired') THEN 1 ELSE 0 END) AS decided
+     FROM bookings WHERE created_at >= datetime('now', '-${PERIODS[period].days} days')`)!;
+  return r.decided ? Math.round(((r.ok ?? 0) / r.decided) * 100) : null;
+}
