@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="bg-accent-anime h-[3px]" aria-hidden />
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-4">
             <div>
-              <Logo size={32} />
+              <Logo size={40} />
               <p className="mt-2 text-slate-500">{SITE_TAGLINE}.</p>
             </div>
             <FooterCol title="Louer" links={[["/recherche", "Trouver une voiture"], ["/compte", "Mes réservations"], ["/messages", "Messages"]]} />

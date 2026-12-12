@@ -1,43 +1,45 @@
-import { SITE_NAME } from "@/lib/site";
+/*
+ * Logo MTL Location : monogramme « MTL » blanc qui déborde d'un cercle dégradé rouge-orange,
+ * avec « MTL / LOCATION » en lettres fines à côté. Dessin vectoriel : net à toutes les tailles.
+ */
 
-/** Emblème MTL Location : une voiture sur une route, dans un carré noir graphite à liseré rouge. */
-export function LogoMark({ size = 36, className = "", id = "mtl-g" }: { size?: number; className?: string; id?: string }) {
+/** Les lettres du monogramme (coordonnées du dessin d'origine). */
+const LETTERS = [
+  // M
+  "M412 270 L500 355 L540 318 L540 360 L500 397 L440 338 L440 503 L412 472 Z",
+  "M512 318 H540 V360 H512 Z",
+  // T
+  "M440 242 H693 L665 270 H468 Z",
+  "M562 270 H590 V446 L562 474 Z",
+  // L
+  "M620 292 H648 V446 H754 L737 474 H620 Z",
+];
+
+/** Emblème seul : le cercle et le monogramme. */
+export function LogoMark({ size = 40, className = "", id = "mtl-g" }: { size?: number; className?: string; id?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
+    <svg width={size} height={size} viewBox="368 150 420 420" className={className} aria-hidden>
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2a2a2e" />
-          <stop offset="1" stopColor="#0b0b0c" />
+        <linearGradient id={id} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#e3202b" />
+          <stop offset="0.55" stopColor="#f2541f" />
+          <stop offset="1" stopColor="#ff9a1a" />
         </linearGradient>
       </defs>
-      <rect width="48" height="48" rx="13" fill={`url(#${id})`} />
-      <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="12.25" fill="none" stroke="#ffffff" strokeOpacity="0.08" />
-      {/* Route */}
-      <path d="M17 40 L22 25 h4 L31 40 Z" fill="#ffffff" opacity="0.14" />
-      <path d="M24 29 v3 M24 35 v3" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" opacity="0.6" />
-      {/* Voiture vue de face */}
-      <path
-        d="M13.5 22 L16 14.5 Q16.8 12 19.5 12 h9 Q31.2 12 32 14.5 L34.5 22 Q36 22.6 36 24.5 V28 Q36 29 35 29 H13 Q12 29 12 28 V24.5 Q12 22.6 13.5 22 Z"
-        fill="#ffffff"
-      />
-      <path d="M16.2 21 L18 15.6 Q18.4 14.5 19.7 14.5 h8.6 Q29.6 14.5 30 15.6 L31.8 21 Z" fill="#18181b" />
-      <rect x="14.5" y="24" width="5" height="2.2" rx="1.1" fill="#e32028" />
-      <rect x="28.5" y="24" width="5" height="2.2" rx="1.1" fill="#e32028" />
-      <rect x="14" y="29" width="4" height="3" rx="1" fill="#ffffff" />
-      <rect x="30" y="29" width="4" height="3" rx="1" fill="#ffffff" />
+      <circle cx="575" cy="358" r="198" fill={`url(#${id})`} />
+      {LETTERS.map((d) => <path key={d} d={d} fill="#ffffff" />)}
     </svg>
   );
 }
 
-/** Logo complet : emblème + nom du site. */
-export default function Logo({ size = 36, light = false, id }: { size?: number; light?: boolean; id?: string }) {
-  const [first, ...rest] = SITE_NAME.split(" ");
+/** Logo complet : emblème + « MTL » et « LOCATION ». */
+export default function Logo({ size = 40, light = false, id }: { size?: number; light?: boolean; id?: string }) {
   return (
     <span className="flex items-center gap-2.5">
       <LogoMark size={size} id={id} />
-      <span className={`text-lg leading-none font-extrabold tracking-tight ${light ? "text-white" : "text-slate-900"}`}>
-        <span className={light ? "text-accent-clair" : "text-accent"}>{first}</span>
-        {rest.length > 0 && <span className="font-semibold"> {rest.join(" ")}</span>}
+      <span className="flex flex-col leading-none">
+        <span className={`text-[1.35rem] font-medium tracking-[0.12em] ${light ? "text-white" : "text-[#d9222e]"}`}>MTL</span>
+        <span className={`mt-1 text-[0.58rem] font-medium tracking-[0.42em] ${light ? "text-white/80" : "text-[#d9222e]"}`}>LOCATION</span>
       </span>
     </span>
   );

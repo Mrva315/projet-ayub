@@ -3,9 +3,9 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-brand-50: #fff1f1;
-  --color-brand-100: #ffdcdc;
-  --color-brand-500: #ef2b2d;
+  --color-brand-50: #fff3ee;
+  --color-brand-100: #ffe0d4;
+  --color-brand-500: #f0402a;
   --color-brand-600: #d71920;
   --color-brand-700: #a8121a;
 }
@@ -18,13 +18,13 @@
 }
 
 .bg-accent-anime {
-  background-image: linear-gradient(110deg, #5c0a0e, #a8121a, #e32028, #ff5a3c, #d71920, #6e0b10);
+  background-image: linear-gradient(110deg, #b3121c, #e3202b, #f2541f, #ff9a1a, #f2541f, #e3202b);
   background-size: 300% 300%;
   animation: accent-flow 12s ease-in-out infinite;
 }
 
 .text-accent {
-  background-image: linear-gradient(90deg, #b3121c, #e32028, #ff5a3c, #d71920, #b3121c);
+  background-image: linear-gradient(90deg, #e3202b, #f2541f, #ff8a1a, #f2541f, #e3202b);
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -45,7 +45,7 @@
   position: absolute;
   left: 0;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #7f0d12 25%, #e32028 60%, #ff8a7a 90%, transparent);
+  background: linear-gradient(90deg, transparent, #9a1018 25%, #e3202b 55%, #ff8a1a 90%, transparent);
   box-shadow: 0 0 12px 1px rgba(227, 32, 40, 0.55);
   animation: line-run 8s linear infinite;
   will-change: transform;
@@ -90,7 +90,7 @@ html.intro-vue .intro { display: none; }
 
 /* Texte en dégradé rouge clair, lisible sur fond sombre */
 .text-accent-clair {
-  background-image: linear-gradient(90deg, #ff6b5b, #ffb4a6, #ff3b30, #ffd0c7, #ff6b5b);
+  background-image: linear-gradient(90deg, #ff6a3d, #ffb35c, #ff4d2e, #ffc67a, #ff6a3d);
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -139,7 +139,7 @@ body {
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-500/30 transition hover:shadow-md hover:shadow-brand-500/40 disabled:opacity-50;
-    background-image: linear-gradient(110deg, #a8121a, #e32028, #ff3b30, #d71920);
+    background-image: linear-gradient(110deg, #d71920, #e8382a, #f46a1f, #e3202b);
     background-size: 250% 100%;
     animation: accent-flow 6s ease-in-out infinite;
   }

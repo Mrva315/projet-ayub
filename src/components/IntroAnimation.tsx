@@ -22,8 +22,8 @@ export default function IntroAnimation() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black" />
         <LightLines />
         <div className="relative grid h-full place-items-center">
-          <div className="intro-logo scale-150">
-            <Logo size={44} light id="mtl-g-intro" />
+          <div className="intro-logo scale-[1.7]">
+            <Logo size={56} light id="mtl-g-intro" />
           </div>
         </div>
       </div>
