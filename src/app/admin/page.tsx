@@ -235,12 +235,12 @@ function Listings() {
             <p className="text-sm text-slate-500">{c.city} · {c.category} · {euros(c.price_per_day)}/jour · par {c.owner_name}</p>
             {c.status === "pending" && (c.review_note || c.manual_review) ? (
               <p className="mt-1 text-sm text-amber-800">
-                ⚠️ {c.manual_review ? "Corrigée après un refus : à revoir par vous." : `Non validée automatiquement : ${c.review_note}.`}
+                ⚠️ {c.review_note ? `Incomplète, ne peut pas être publiée : ${c.review_note}. Le propriétaire a été invité à la compléter.` : "Corrigée après un refus : à revoir par vous."}
               </p>
             ) : null}
           </div>
           <div className="flex gap-2">
-            {c.status !== "approved" && <Moderate id={c.id} decision="approve" label="Valider" cls="btn-success" />}
+            {c.status !== "approved" && !c.review_note && <Moderate id={c.id} decision="approve" label="Valider" cls="btn-success" />}
             {c.status !== "rejected" && <Moderate id={c.id} decision="reject" label="Refuser" cls="btn-danger" />}
           </div>
         </div>

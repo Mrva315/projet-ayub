@@ -1,5 +1,6 @@
 import type { Car } from "@/lib/db";
 import { CATEGORIES, FUELS, TRANSMISSIONS } from "@/lib/format";
+import { MIN_DESCRIPTION, MIN_PHOTOS } from "@/lib/listing-review";
 
 /** Formulaire d'annonce, utilisé pour créer et pour modifier une voiture. */
 export default function CarForm({
@@ -59,8 +60,8 @@ export default function CarForm({
         </div>
       </div>
       <div>
-        <label className="label" htmlFor="description">Description</label>
-        <textarea className="input min-h-28" id="description" name="description" maxLength={2000}
+        <label className="label" htmlFor="description">Description ({MIN_DESCRIPTION} caractères minimum)</label>
+        <textarea className="input min-h-28" id="description" name="description" maxLength={2000} minLength={MIN_DESCRIPTION} required
           placeholder="État, équipements, conditions (non-fumeur, animaux…)" defaultValue={car?.description} />
       </div>
       <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-4">
@@ -74,8 +75,10 @@ export default function CarForm({
         </span>
       </label>
       <div>
-        <label className="label" htmlFor="photos">{car ? "Ajouter des photos" : "Photos"} (JPG, PNG ou WebP, 5 Mo max chacune)</label>
-        <input className="input" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+        <label className="label" htmlFor="photos">
+          {car ? "Ajouter des photos" : `Photos (${MIN_PHOTOS} minimum : extérieur, intérieur, tableau de bord)`} · JPG, PNG ou WebP, 5 Mo max chacune
+        </label>
+        <input className="input" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required={!car} />
       </div>
       <button className="btn">{submitLabel}</button>
     </form>

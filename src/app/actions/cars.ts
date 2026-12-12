@@ -8,7 +8,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { get, run, UPLOAD_DIR, type Car } from "@/lib/db";
 import { CATEGORIES, FUELS, TRANSMISSIONS, isIsoDate } from "@/lib/format";
-import { autoReviewListings } from "@/lib/listing-review";
+import { MIN_DESCRIPTION, MIN_PHOTOS, autoReviewListings } from "@/lib/listing-review";
 import { carSubmitted } from "@/lib/notifications";
 
 const IMAGE_TYPES: Record<string, string> = {
@@ -60,6 +60,8 @@ function readCar(formData: FormData): CarInput | string {
     return "Nombre de places invalide.";
   if (!(TRANSMISSIONS as readonly string[]).includes(input.transmission)) return "Boîte de vitesses invalide.";
   if (!(FUELS as readonly string[]).includes(input.fuel)) return "Carburant invalide.";
+  if (input.description.length < MIN_DESCRIPTION)
+    return `Ajoutez une description d'au moins ${MIN_DESCRIPTION} caractères (état, équipements, conditions).`;
   return input;
 }
 
@@ -99,6 +101,8 @@ export async function createCar(formData: FormData) {
   const photos = readPhotos(formData);
   if (typeof photos === "string")
     redirect(`/proprietaire/voitures/nouvelle?erreur=${encodeURIComponent(photos)}`);
+  if (photos.length < MIN_PHOTOS)
+    redirect(`/proprietaire/voitures/nouvelle?erreur=${encodeURIComponent(`Ajoutez au moins ${MIN_PHOTOS} photos de la voiture (extérieur, intérieur, tableau de bord).`)}`);
 
   const result = run(
     `INSERT INTO cars (owner_id, brand, model, year, category, city, price_per_day, seats, transmission, fuel, description, instant_booking)
@@ -121,7 +125,7 @@ export async function createCar(formData: FormData) {
   const online = (await autoReviewListings(carId)) > 0;
   redirect(`/proprietaire/voitures/${carId}?ok=${encodeURIComponent(online
     ? "Annonce vérifiée et mise en ligne ! Les locataires peuvent déjà la réserver."
-    : "Annonce envoyée ! Notre équipe la vérifie avant de la mettre en ligne.")}`);
+    : "Annonce enregistrée. Elle sera mise en ligne après une dernière vérification.")}`);
 }
 
 export async function updateCar(formData: FormData) {
@@ -135,6 +139,8 @@ export async function updateCar(formData: FormData) {
   const existing = get<{ n: number }>("SELECT COUNT(*) AS n FROM car_photos WHERE car_id = ?", car.id)!.n;
   if (existing + photos.length > MAX_PHOTOS)
     redirect(`${base}?erreur=${encodeURIComponent(`${MAX_PHOTOS} photos maximum par voiture.`)}`);
+  if (existing + photos.length < MIN_PHOTOS)
+    redirect(`${base}?erreur=${encodeURIComponent(`Ajoutez au moins ${MIN_PHOTOS} photos de la voiture pour qu'elle puisse être en ligne.`)}`);
 
   // Une annonce refusée repasse en validation quand le propriétaire la corrige.
   const status = car.status === "rejected" ? "pending" : car.status;
@@ -158,8 +164,10 @@ export async function updateCar(formData: FormData) {
   await savePhotos(car.id, photos);
   // Refusée par l'admin puis corrigée : c'est l'admin qui la revoit (pas de validation automatique).
   if (car.status === "rejected") await carSubmitted(car.id);
+  // En attente (par exemple il manquait des photos) : nouveau contrôle tout de suite.
+  const online = car.status === "pending" && (await autoReviewListings(car.id)) > 0;
   revalidatePath(base);
-  redirect(`${base}?ok=${encodeURIComponent("Modifications enregistrées.")}`);
+  redirect(`${base}?ok=${encodeURIComponent(online ? "Annonce complète : elle est maintenant en ligne !" : "Modifications enregistrées.")}`);
 }
 
 export async function deletePhoto(formData: FormData) {
@@ -169,6 +177,9 @@ export async function deletePhoto(formData: FormData) {
     Number(formData.get("photoId")),
     car.id,
   );
+  const count = get<{ n: number }>("SELECT COUNT(*) AS n FROM car_photos WHERE car_id = ?", car.id)!.n;
+  if (photo && count <= MIN_PHOTOS)
+    redirect(`/proprietaire/voitures/${car.id}?erreur=${encodeURIComponent(`Il faut garder au moins ${MIN_PHOTOS} photos : ajoutez-en une nouvelle avant de supprimer celle-ci.`)}`);
   if (photo) {
     run("DELETE FROM car_photos WHERE id = ?", photo.id);
     fs.rmSync(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, path.basename(photo.filename)), { force: true });

@@ -1,5 +1,5 @@
 import "server-only";
-import { all, run } from "./db";
+import { all, get, run } from "./db";
 import { maskContactDetails } from "./moderation";
 import { carModerated, carNeedsReview } from "./notifications";
 
@@ -18,6 +18,10 @@ const PRICE_RANGE: Record<string, [number, number]> = {
 };
 const DEFAULT_RANGE: [number, number] = [10, 400];
 const MIN_YEAR = 1995;
+/** Une annonce n'est jamais publiée sans au moins ce nombre de photos… */
+export const MIN_PHOTOS = 3;
+/** …ni sans une vraie description. */
+export const MIN_DESCRIPTION = 30;
 /** Mots qui signalent une annonce de test, d'arnaque ou hors sujet. */
 const SUSPICIOUS = /\b(arnaque|western union|mandat cash|crypto|bitcoin|paypal|virement direct|hors plateforme|whatsapp|telegram)\b/i;
 
@@ -29,7 +33,8 @@ type CarForReview = {
 /** Liste des problèmes d'une annonce (vide = annonce correcte). */
 export function listingProblems(c: CarForReview): string[] {
   const problems: string[] = [];
-  if (c.photos < 1) problems.push("aucune photo");
+  if (c.photos < MIN_PHOTOS) problems.push(c.photos === 0 ? `aucune photo (${MIN_PHOTOS} minimum)` : `seulement ${c.photos} photo(s) sur ${MIN_PHOTOS} minimum`);
+  if (c.description.trim().length < MIN_DESCRIPTION) problems.push(`description trop courte (${MIN_DESCRIPTION} caractères minimum)`);
   if (c.brand.trim().length < 2 || c.model.trim().length < 1) problems.push("marque ou modèle incomplet");
   if (c.year < MIN_YEAR) problems.push(`voiture antérieure à ${MIN_YEAR}`);
   if (c.city.trim().length < 2) problems.push("ville manquante");
@@ -43,11 +48,19 @@ export function listingProblems(c: CarForReview): string[] {
   return problems;
 }
 
+const REVIEW_SELECT = `SELECT c.id, c.brand, c.model, c.year, c.category, c.city, c.price_per_day, c.description, c.review_note AS reviewed_reason,
+            u.suspended AS owner_suspended, (SELECT COUNT(*) FROM car_photos p WHERE p.car_id = c.id) AS photos
+     FROM cars c JOIN users u ON u.id = c.owner_id`;
+
+/** Problèmes actuels d'une annonce (vide = elle peut être publiée). Sert aussi à bloquer la validation manuelle. */
+export function problemsForCar(carId: number): string[] {
+  const c = get<CarForReview>(`${REVIEW_SELECT} WHERE c.id = ?`, carId);
+  return c ? listingProblems(c) : ["annonce introuvable"];
+}
+
 function loadPending(carId?: number) {
   return all<CarForReview & { reviewed_reason: string | null }>(
-    `SELECT c.id, c.brand, c.model, c.year, c.category, c.city, c.price_per_day, c.description, c.review_note AS reviewed_reason,
-            u.suspended AS owner_suspended, (SELECT COUNT(*) FROM car_photos p WHERE p.car_id = c.id) AS photos
-     FROM cars c JOIN users u ON u.id = c.owner_id
+    `${REVIEW_SELECT}
      WHERE c.status = 'pending' AND c.manual_review = 0 ${carId ? "AND c.id = ?" : ""}`, ...(carId ? [carId] : []));
 }
 

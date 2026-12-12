@@ -178,9 +178,15 @@ Un dégât ou un problème ? Ouvrez un litige sous 7 jours : ${link("/proprietai
 
 /** L'annonce n'a pas passé les contrôles automatiques : l'admin doit la vérifier. */
 export async function carNeedsReview(carId: number, problems: string[]) {
-  const c = get<{ brand: string; model: string; city: string; owner: string }>(
-    "SELECT c.brand, c.model, c.city, u.name AS owner FROM cars c JOIN users u ON u.id = c.owner_id WHERE c.id = ?", carId);
+  const c = get<{ brand: string; model: string; city: string; owner: string; email: string }>(
+    "SELECT c.brand, c.model, c.city, u.name AS owner, u.email FROM cars c JOIN users u ON u.id = c.owner_id WHERE c.id = ?", carId);
   if (!c) return;
+  await sendEmail(c.email, `Votre annonce ${carName(c)} n'est pas encore en ligne`, `Bonjour ${c.owner},
+
+Votre annonce ne peut pas être publiée pour l'instant. Il manque :
+${problems.map((p) => `• ${p}`).join("\n")}
+
+Complétez-la ici, elle sera mise en ligne automatiquement : ${link(`/proprietaire/voitures/${carId}`)}`, "annonce");
   await emailAdmins(`Annonce à vérifier : ${carName(c)}`, `${c.owner} a publié une ${carName(c)} à ${c.city}.
 Elle n'a pas été mise en ligne automatiquement, car :
 ${problems.map((p) => `• ${p}`).join("\n")}

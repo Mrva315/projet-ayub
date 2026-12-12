@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { getCar, getCarPhotos } from "@/lib/cars";
 import { all, type Car } from "@/lib/db";
 import { dateFr, todayIso } from "@/lib/format";
+import { MIN_PHOTOS, problemsForCar } from "@/lib/listing-review";
 
 export const metadata = { title: "Modifier ma voiture" };
 
@@ -18,6 +19,7 @@ export default async function EditCarPage({ params, searchParams }: PageProps<"/
   const car = getCar(Number(id));
   if (!car || car.owner_id !== user.id) notFound();
   const photos = getCarPhotos(car.id);
+  const missing = car.status === "pending" ? problemsForCar(car.id) : [];
   const blocks = all<{ id: number; start_date: string; end_date: string }>(
     "SELECT id, start_date, end_date FROM unavailability WHERE car_id = ? AND end_date > ? ORDER BY start_date",
     car.id,
@@ -41,11 +43,18 @@ export default async function EditCarPage({ params, searchParams }: PageProps<"/
       </div>
       <Alert message={sp.erreur} />
       <Alert message={sp.ok} tone="success" />
+      {missing.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <p className="font-semibold">Votre annonce n&apos;est pas encore en ligne. Il manque :</p>
+          <ul className="mt-1 list-disc pl-5">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
+          <p className="mt-2">Complétez-la ci-dessous et enregistrez : elle sera mise en ligne automatiquement.</p>
+        </div>
+      )}
 
       <section className="card p-6">
         <h2 className="mb-4 text-lg font-semibold">Photos</h2>
         {photos.length === 0 ? (
-          <p className="text-sm text-slate-500">Aucune photo. Les annonces avec photos sont beaucoup plus réservées !</p>
+          <p className="text-sm text-slate-500">Aucune photo. Il en faut au moins {MIN_PHOTOS} pour que l&apos;annonce soit en ligne.</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {photos.map((p) => (

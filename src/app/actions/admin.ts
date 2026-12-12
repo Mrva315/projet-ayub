@@ -14,6 +14,13 @@ export async function moderateCar(formData: FormData) {
   const decision = String(formData.get("decision"));
   const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : null;
   if (!status) redirect("/admin");
+  if (status === "approved") {
+    // Jamais de publication incomplète, même validée à la main.
+    const { problemsForCar } = await import("@/lib/listing-review");
+    const problems = problemsForCar(id);
+    if (problems.length)
+      redirect(`/admin?onglet=annonces&erreur=${encodeURIComponent(`Publication impossible : ${problems.join(", ")}.`)}`);
+  }
   // Refus : la correction de l'annonce repassera par l'admin. Validation : retour au circuit automatique.
   run("UPDATE cars SET status = ?, manual_review = ?, review_note = NULL WHERE id = ?", status, status === "rejected" ? 1 : 0, id);
   await carModerated(id);
