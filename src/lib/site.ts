@@ -4,19 +4,36 @@ export const SITE_TAGLINE = "La location de voitures entre particuliers";
 
 /*
  * Informations légales affichées dans les mentions légales, les CGU et la politique de confidentialité.
- * ⚠️ À compléter une fois la société créée, puis à faire relire par un juriste avant l'ouverture.
+ * Laisser à null ce qui n'existe pas encore : les pages affichent alors un texte provisoire propre.
+ * ⚠️ À compléter une fois l'entreprise créée, puis à faire relire par un juriste avant l'ouverture.
  */
-export const LEGAL = {
-  company: "[Nom de la société]",
-  legalForm: "[Forme juridique, ex. SAS / micro-entreprise]",
-  capital: "[Capital social]",
-  address: "[Adresse du siège social]",
-  registration: "[RCS / SIREN]",
-  vat: "[N° de TVA intracommunautaire]",
-  publisher: "[Nom du directeur de la publication]",
-  contactEmail: "[contact@ton-domaine.fr]",
-  host: "[Nom, adresse et téléphone de l'hébergeur du site]",
-  mediator: "[Nom et site du médiateur de la consommation]",
-  insurer: "[Nom de l'assureur partenaire]",
-  updatedAt: "11 décembre 2026",
+export const LEGAL: {
+  company: string | null;      // ex. "MTL Location SAS" ou "Prénom Nom (EI)"
+  legalForm: string | null;    // ex. "SAS au capital de 1 000 €" ou "entrepreneur individuel"
+  address: string | null;      // adresse du siège / de domiciliation
+  registration: string | null; // ex. "SIRET 123 456 789 00012" ou "RCS Lyon 123 456 789"
+  vat: string | null;          // n° de TVA, ou null si franchise en base de TVA
+  publisher: string | null;    // directeur de la publication (toi)
+  contactEmail: string | null; // ex. "contact@mtl-location.fr" (une fois le domaine acheté)
+  host: string;
+  mediator: string | null;     // médiateur de la consommation choisi après la création
+  insurer: string | null;      // assureur partenaire
+  updatedAt: string;
+} = {
+  company: null,
+  legalForm: null,
+  address: null,
+  registration: null,
+  vat: null,
+  publisher: null,
+  contactEmail: null,
+  host: "Railway Corporation, 548 Market St PMB 68956, San Francisco, CA 94104, États-Unis — railway.com",
+  mediator: null,
+  insurer: null,
+  updatedAt: "12 décembre 2026",
 };
+
+/** Façon de nous contacter, avec ou sans adresse email dédiée. */
+export const LEGAL_CONTACT = LEGAL.contactEmail
+  ? `${LEGAL.contactEmail} ou via le centre d'aide du site`
+  : "via le centre d'aide du site (rubrique Aide → Contacter le support)";

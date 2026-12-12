@@ -1,5 +1,5 @@
 import LegalPage from "@/components/LegalPage";
-import { LEGAL, SITE_NAME } from "@/lib/site";
+import { LEGAL, LEGAL_CONTACT, SITE_NAME } from "@/lib/site";
 
 export const metadata = { title: "Politique de confidentialité" };
 
@@ -7,7 +7,10 @@ export default function ConfidentialitePage() {
   return (
     <LegalPage title="Politique de confidentialité">
       <h2>Responsable du traitement</h2>
-      <p>{LEGAL.company}, {LEGAL.address}. Contact : {LEGAL.contactEmail}.</p>
+      <p>
+        {LEGAL.company ? `${LEGAL.company}${LEGAL.address ? `, ${LEGAL.address}` : ""}` : "L'éditeur du site (voir les mentions légales)"}.
+        {" "}Contact : {LEGAL_CONTACT}.
+      </p>
 
       <h2>Données collectées</h2>
       <ul>
@@ -48,7 +51,7 @@ export default function ConfidentialitePage() {
       <h2>Vos droits</h2>
       <p>
         Vous pouvez accéder à vos données, les corriger (page « Mon profil »), les supprimer (bouton « Supprimer mon
-        compte »), vous opposer à un traitement ou demander leur portabilité en écrivant à {LEGAL.contactEmail}.
+        compte »), vous opposer à un traitement ou demander leur portabilité en nous écrivant {LEGAL_CONTACT}.
         Vous pouvez aussi saisir la CNIL (cnil.fr).
       </p>
     </LegalPage>

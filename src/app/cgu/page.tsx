@@ -75,8 +75,9 @@ export default function CguPage() {
 
       <h2>9. Assurance</h2>
       <p>
-        Chaque location est couverte par le contrat souscrit par {SITE_NAME} auprès de {LEGAL.insurer}.
-        [À compléter : garanties, franchises, exclusions, assistance.]
+        {LEGAL.insurer
+          ? `Chaque location est couverte par le contrat souscrit par ${SITE_NAME} auprès de ${LEGAL.insurer}. Les garanties, franchises et exclusions sont détaillées sur chaque réservation.`
+          : `Le contrat d'assurance couvrant les locations est en cours de souscription. Ses garanties, franchises et exclusions seront précisées ici et sur chaque réservation avant l'ouverture des locations.`}
       </p>
 
       <h2>10. Litiges</h2>
@@ -86,7 +87,8 @@ export default function CguPage() {
         lieux, photos, messages) et propose une solution. Cette médiation ne prive pas les parties de leurs recours légaux.
       </p>
       <p>
-        Conformément au Code de la consommation, le consommateur peut recourir gratuitement au médiateur : {LEGAL.mediator}.
+        Conformément au Code de la consommation, le consommateur peut recourir gratuitement à un médiateur de la consommation
+        {LEGAL.mediator ? ` : ${LEGAL.mediator}.` : ". Ses coordonnées seront indiquées ici dès sa désignation."}
       </p>
 
       <h2>11. Avis</h2>
